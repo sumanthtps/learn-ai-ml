@@ -174,6 +174,7 @@ const config: Config = {
         { to: "/ai-news", label: "AI updates", position: "left" },
         { to: "/explore", label: "Explore", position: "left" },
         { type: "search", position: "right" },
+        { type: "custom-themePicker", position: "right" },
       ],
     },
 

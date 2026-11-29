@@ -1,0 +1,8 @@
+{
+  "label": "API-Driven Cloud Architecture",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "API-driven cloud native solutions: APIs, REST, GraphQL, gRPC, then cloud-native architecture"
+  }
+}

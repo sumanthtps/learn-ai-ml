@@ -1,0 +1,8 @@
+{
+  "label": "Session 5 · Efficient models, function calling, ReAct and memory",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "Efficient models and tiering, quantisation, the KV cache and paged attention, token economics and self-hosting, function calling and JSON Schema, ReAct agents with guards and cost, then memory types and context engineering with privacy duties."
+  }
+}

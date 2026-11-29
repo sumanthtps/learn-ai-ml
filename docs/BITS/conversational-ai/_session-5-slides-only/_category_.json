@@ -1,0 +1,8 @@
+{
+  "label": "Session 5 · Running models, cost and reliability (slides only)",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "Efficient models and quantization, then the KV cache, GPU memory, latency, cost, self-hosting and reliability. Built from the lecture 3 slides; the class recording is not available yet."
+  }
+}

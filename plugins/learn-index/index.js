@@ -108,7 +108,7 @@ module.exports = function learnIndexPlugin() {
         preBodyTags: [
           {
             tagName: "script",
-            innerHTML: `(function(){try{var p=JSON.parse(localStorage.getItem('learn-ai-ml:reading')||'{}');var r=document.documentElement;r.dataset.readingSize=p.size||'default';r.dataset.readingWidth=p.width||'default';}catch(e){}})();`,
+            innerHTML: `(function(){try{var p=JSON.parse(localStorage.getItem('learn-ai-ml:reading')||'{}');var r=document.documentElement;r.dataset.readingSize=p.size||'default';r.dataset.readingWidth=p.width||'default';r.dataset.readingHover=p.hover||'off';var t=localStorage.getItem('learn-ai-ml:site-theme');if(t)r.dataset.siteTheme=t;}catch(e){}})();`,
           },
         ],
       };

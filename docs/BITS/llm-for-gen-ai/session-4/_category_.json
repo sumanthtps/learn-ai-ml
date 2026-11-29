@@ -1,0 +1,8 @@
+{
+  "label": "Session 4 · Transformer architecture",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "QLoRA and model merging, then the Transformer reviewed and improved: attention shapes, normalisation, activations, gated feed-forward layers"
+  }
+}

@@ -45,6 +45,7 @@ export const UNIT_LABELS: Record<string, string> = {
   projects: 'AI engineering projects',
   senior: 'Senior engineering craft',
   interviews: 'Interview preparation',
+  BITS: 'BITS course notes',
   'theory/drl': 'Deep Reinforcement Learning',
   'theory/timeseries': 'Time series',
   'theory/recsys': 'Recommender systems',
@@ -301,6 +302,23 @@ export const STAGES: Stage[] = [
     },
     outcomes: ['I can answer applied ML and LLM-systems questions under time pressure.'],
     tone: 'rose',
+  },
+  {
+    id: 'bits',
+    number: 11,
+    title: 'BITS course notes',
+    sidebarLabel: 'BITS',
+    kicker: 'Course notes for the BITS AI and ML programme',
+    summary:
+      'Large language models for generative AI: an NLP primer, then foundations, tokenization, embeddings, pre-training, scaling laws and domain adaptation. More BITS subjects follow.',
+    units: ['BITS'],
+    milestone: {
+      label: 'Course map',
+      docId: 'BITS/llm-for-gen-ai/bits-llm-course-map',
+      note: 'Start here for the module plan and how the notes map to it.',
+    },
+    outcomes: ['I can explain how an LLM is tokenized, embedded, pre-trained and scaled.'],
+    tone: 'sky',
   },
   {
     id: 'elective-rl',

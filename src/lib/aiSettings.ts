@@ -1,4 +1,15 @@
+export const ASK_AI_PROVIDERS = [
+  {value: 'auto', label: 'Gemini / Groq'},
+  {value: 'codex-cli', label: 'Codex CLI'},
+  {value: 'claude-cli', label: 'Claude Code'},
+] as const;
+
+export type AskAIProvider = typeof ASK_AI_PROVIDERS[number]['value'];
+
 export type AISettings = {
+  askAIProvider: AskAIProvider;
+  cliBridgeUrl: string;
+  cliBridgeToken: string;
   geminiApiKey: string;
   geminiModel: string;
   groqApiKey: string;
@@ -9,6 +20,9 @@ export type AISettings = {
 };
 
 export const DEFAULT_AI_SETTINGS: AISettings = {
+  askAIProvider: 'auto',
+  cliBridgeUrl: 'http://127.0.0.1:4318',
+  cliBridgeToken: '',
   geminiApiKey: '',
   geminiModel: 'gemini-3.6-flash',
   groqApiKey: '',
@@ -33,6 +47,9 @@ export function loadAISettings(): AISettings {
       const raw = storage.getItem(STORAGE_KEY);
       if (raw) {
         const loaded = {...DEFAULT_AI_SETTINGS, ...JSON.parse(raw)};
+        if (!ASK_AI_PROVIDERS.some(({value}) => value === loaded.askAIProvider)) {
+          loaded.askAIProvider = 'auto';
+        }
         // Migrate the retired default while preserving intentional custom models.
         if (loaded.geminiModel === 'gemini-2.5-flash') {
           loaded.geminiModel = DEFAULT_AI_SETTINGS.geminiModel;

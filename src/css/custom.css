@@ -1067,6 +1067,397 @@ html[data-reading-width="wide"] {
 }
 
 /* ------------------------------------------------------------------ *
+ * 8b. Visual polish: hierarchy, callouts, tables, lead text
+ *
+ * Goal: a reader's eye should land on the title, then the one-line
+ * summary, then each section start, without any element shouting.
+ * ------------------------------------------------------------------ */
+
+:root {
+  --tone-tip: #2f9b8d;
+  --tone-note: #656ec4;
+  --tone-info: #3f8fc4;
+  --tone-warning: #c98a1f;
+  --tone-danger: #cc5a5a;
+  --title-grad: linear-gradient(100deg, var(--text-strong) 30%, var(--brand-600) 100%);
+}
+
+[data-theme="dark"] {
+  --tone-tip: #5cc4b5;
+  --tone-note: #a7ade1;
+  --tone-info: #7bb8e6;
+  --tone-warning: #e3b45c;
+  --tone-danger: #e58a8a;
+  --title-grad: linear-gradient(100deg, #eef0f4 30%, var(--brand-300) 100%);
+}
+
+/* Page title: heavier, tighter, with a soft brand fade. */
+.markdown > header > h1 {
+  font-weight: 780;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  background: var(--title-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  padding-bottom: 0.15em;
+}
+
+/* Source line becomes a quiet chip instead of a heavy quote block. */
+.markdown > header + blockquote {
+  display: inline-block;
+  max-width: 100%;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  background: var(--brand-tint);
+  border: 1px solid color-mix(in srgb, var(--brand-500) 22%, transparent);
+  border-left-width: 1px;
+  border-radius: var(--radius-pill);
+  padding: 0.3rem 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.markdown > header + blockquote p {
+  margin: 0;
+}
+
+/* Lead sentence ("In one line.") reads as a standfirst. */
+.markdown > header + p,
+.markdown > header + blockquote + p {
+  font-size: 1.16em;
+  line-height: 1.65;
+  color: var(--text-strong);
+  padding-left: 1rem;
+  border-left: 3px solid var(--brand-400);
+  margin-bottom: 1.75rem;
+}
+
+/* Section starts get a short brand mark on the divider hairline. */
+.markdown > h2 {
+  position: relative;
+  margin-top: 3rem;
+  font-weight: 720;
+}
+
+.markdown > h2::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 3rem;
+  height: 3px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--brand-500), var(--accent-400));
+}
+
+.markdown > h2:first-child::before,
+.markdown > header + h2::before {
+  display: none;
+}
+
+.markdown > h3 {
+  color: var(--brand-700);
+  font-weight: 680;
+}
+
+[data-theme="dark"] .markdown > h3 {
+  color: var(--brand-200);
+}
+
+.markdown ol > li::marker {
+  color: var(--brand-500);
+  font-weight: 700;
+}
+
+/* Quotes inside the text: tinted panel with a brand rail. */
+.markdown blockquote {
+  background: linear-gradient(90deg, var(--brand-tint), transparent 85%);
+  border-left: 3px solid var(--brand-400);
+  color: var(--ifm-color-content);
+}
+
+/* Callouts: muted, tinted by type, readable text on every tone. */
+.theme-admonition {
+  --tone: var(--tone-note);
+  --ifm-alert-background-color: color-mix(in srgb, var(--tone) 9%, var(--surface-raised));
+  --ifm-alert-border-color: color-mix(in srgb, var(--tone) 38%, transparent);
+  --ifm-alert-foreground-color: var(--ifm-color-content);
+  border-left-color: var(--tone);
+  padding: 1rem 1.2rem;
+}
+
+.theme-admonition-tip { --tone: var(--tone-tip); }
+.theme-admonition-note { --tone: var(--tone-note); }
+.theme-admonition-info { --tone: var(--tone-info); }
+.theme-admonition-warning,
+.theme-admonition-caution { --tone: var(--tone-warning); }
+.theme-admonition-danger { --tone: var(--tone-danger); }
+
+.theme-admonition div[class*="admonitionHeading_"] {
+  color: var(--tone);
+  font-weight: 700;
+}
+
+.theme-admonition div[class*="admonitionHeading_"] svg {
+  fill: var(--tone);
+}
+
+.theme-admonition div[class*="admonitionContent_"] > :last-child {
+  margin-bottom: 0;
+}
+
+/* Tables: first column anchors the row, header band spans the full width. */
+.markdown table td:first-child {
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.markdown table th {
+  background: var(--ifm-table-head-background);
+  white-space: nowrap;
+}
+
+.markdown table td {
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 997px) {
+  .markdown table {
+    display: table;
+    overflow: hidden;
+  }
+
+  .markdown table th,
+  .markdown table td {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Practice questions and other collapsibles. */
+details {
+  transition: border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+details:hover {
+  border-color: var(--brand-300) !important;
+  box-shadow: var(--shadow-sm);
+}
+
+details[open] {
+  border-color: var(--brand-300) !important;
+  background: var(--surface-raised) !important;
+}
+
+details > summary {
+  font-weight: 560;
+  color: var(--text-strong);
+  cursor: pointer;
+}
+
+details > summary strong {
+  color: var(--ifm-color-primary);
+}
+
+/* Images and diagrams sit on a soft card so they read as figures. */
+.markdown img {
+  box-shadow: var(--shadow-sm);
+}
+
+.docusaurus-mermaid-container {
+  box-shadow: var(--shadow-xs);
+}
+
+@media (max-width: 600px) {
+  .markdown > header + blockquote {
+    border-radius: var(--radius-lg);
+  }
+
+  .markdown > header + p,
+  .markdown > header + blockquote + p {
+    font-size: 1.06em;
+  }
+}
+
+@media print {
+  .markdown > header > h1 {
+    background: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * 8c. Site themes
+ *
+ * Each theme only declares seed colours (--t-*). One shared rule maps the
+ * seeds onto every design token above, so a theme cannot forget a surface.
+ * Light themes pair with data-theme="light", dark ones with "dark"; the
+ * picker keeps the two in step.
+ * ------------------------------------------------------------------ */
+
+html[data-site-theme="sepia"] {
+  --t-bg: #f6efe0; --t-bg1: #efe6d0; --t-bg2: #e6dbc0; --t-raised: #fbf6ea;
+  --t-border: #e2d6bb; --t-border2: #d2c4a3;
+  --t-text: #3b2f20; --t-body: #4a3d2c; --t-muted: #6f5f47; --t-faint: #7c6c52;
+  --t-b100: #f3e3cf; --t-b200: #e8cba9; --t-b300: #dcae80; --t-b400: #cc8c58;
+  --t-b500: #b8693a; --t-b600: #9c5128; --t-b700: #7f401f;
+  --t-primary: #9c5128; --t-link: #8a4520;
+  --t-pre: #f1e8d2; --t-footer: #3a2f22; --t-accent: #6a8f5a;
+}
+
+html[data-site-theme="forest"] {
+  --t-bg: #f2f6f0; --t-bg1: #e8efe4; --t-bg2: #dce6d7; --t-raised: #fbfdfa;
+  --t-border: #d7e2d1; --t-border2: #c3d2bb;
+  --t-text: #1f2d24; --t-body: #2e3d33; --t-muted: #52655a; --t-faint: #62756a;
+  --t-b100: #e0efe0; --t-b200: #bfdcc3; --t-b300: #93c39b; --t-b400: #62a672;
+  --t-b500: #3f8a55; --t-b600: #2f7345; --t-b700: #265c39;
+  --t-primary: #2f7345; --t-link: #25643a;
+  --t-pre: #edf3ea; --t-footer: #1f2d24; --t-accent: #c9923f;
+}
+
+html[data-site-theme="nord"] {
+  --t-bg: #2e3440; --t-bg1: #323947; --t-bg2: #3b4252; --t-raised: #343b49;
+  --t-border: #434c5e; --t-border2: #4c566a;
+  --t-text: #eceff4; --t-body: #d8dee9; --t-muted: #a9b4c6; --t-faint: #8f9bb0;
+  --t-b100: #cfe5ec; --t-b200: #a9d3de; --t-b300: #88c0d0; --t-b400: #81a1c1;
+  --t-b500: #5e81ac; --t-b600: #5e81ac; --t-b700: #4c6a92;
+  --t-primary: #88c0d0; --t-link: #88c0d0;
+  --t-pre: #272c36; --t-footer: #242933; --t-accent: #a3be8c;
+}
+
+html[data-site-theme="dusk"] {
+  --t-bg: #1f1b2e; --t-bg1: #251f37; --t-bg2: #2e2745; --t-raised: #272139;
+  --t-border: #352d4d; --t-border2: #463c63;
+  --t-text: #f0eafc; --t-body: #d3cbe6; --t-muted: #aaa0c6; --t-faint: #9086ad;
+  --t-b100: #f0e4fb; --t-b200: #e0c9f6; --t-b300: #cba6f0; --t-b400: #b886e6;
+  --t-b500: #9f66d8; --t-b600: #8650c0; --t-b700: #6d3fa3;
+  --t-primary: #cba6f0; --t-link: #d6b8f4;
+  --t-pre: #17132a; --t-footer: #151124; --t-accent: #f0a6c4;
+}
+
+html[data-site-theme="midnight"] {
+  --t-bg: #0a0f1c; --t-bg1: #0e1526; --t-bg2: #141d33; --t-raised: #0f1729;
+  --t-border: #1b2640; --t-border2: #27365a;
+  --t-text: #e6edf9; --t-body: #bfcbe3; --t-muted: #93a3c4; --t-faint: #7a8bad;
+  --t-b100: #d9ecff; --t-b200: #b3d8ff; --t-b300: #7cbcff; --t-b400: #4a9bf5;
+  --t-b500: #2d7ee0; --t-b600: #2266bd; --t-b700: #1b5199;
+  --t-primary: #7cbcff; --t-link: #8ec8ff;
+  --t-pre: #070b15; --t-footer: #060a14; --t-accent: #3ddbc0;
+}
+
+html[data-site-theme] {
+  --brand-50: var(--t-b100);
+  --brand-100: var(--t-b100);
+  --brand-200: var(--t-b200);
+  --brand-300: var(--t-b300);
+  --brand-400: var(--t-b400);
+  --brand-500: var(--t-b500);
+  --brand-600: var(--t-b600);
+  --brand-700: var(--t-b700);
+  --brand-800: var(--t-b700);
+  --brand-900: var(--t-b700);
+  --accent-300: color-mix(in srgb, var(--t-accent) 70%, white);
+  --accent-400: var(--t-accent);
+  --accent-500: var(--t-accent);
+  --accent-600: color-mix(in srgb, var(--t-accent) 80%, black);
+
+  --surface-0: var(--t-bg);
+  --surface-1: var(--t-bg1);
+  --surface-2: var(--t-bg2);
+  --surface-raised: var(--t-raised);
+  --border-subtle: var(--t-border);
+  --border-strong: var(--t-border2);
+  --text-strong: var(--t-text);
+  --text-muted: var(--t-muted);
+  --text-faint: var(--t-faint);
+  --brand-tint: color-mix(in srgb, var(--t-b500) 13%, transparent);
+
+  --ifm-color-primary: var(--t-primary);
+  --ifm-color-primary-dark: color-mix(in srgb, var(--t-primary) 90%, black);
+  --ifm-color-primary-darker: color-mix(in srgb, var(--t-primary) 82%, black);
+  --ifm-color-primary-darkest: color-mix(in srgb, var(--t-primary) 68%, black);
+  --ifm-color-primary-light: color-mix(in srgb, var(--t-primary) 88%, white);
+  --ifm-color-primary-lighter: color-mix(in srgb, var(--t-primary) 76%, white);
+  --ifm-color-primary-lightest: color-mix(in srgb, var(--t-primary) 55%, white);
+
+  --ifm-background-color: var(--t-bg);
+  --ifm-background-surface-color: var(--t-raised);
+  --ifm-color-content: var(--t-body);
+  --ifm-color-content-secondary: var(--t-muted);
+  --ifm-heading-color: var(--t-text);
+  --ifm-link-color: var(--t-link);
+  --ifm-link-hover-color: color-mix(in srgb, var(--t-link) 82%, var(--t-text));
+
+  --ifm-navbar-background-color: color-mix(in srgb, var(--t-bg) 82%, transparent);
+  --ifm-navbar-link-color: var(--t-muted);
+  --ifm-navbar-link-hover-color: var(--t-link);
+
+  --ifm-toc-border-color: var(--t-border);
+  --ifm-menu-color: var(--t-muted);
+  --ifm-menu-color-active: var(--t-link);
+  --ifm-menu-color-background-active: var(--brand-tint);
+  --ifm-menu-color-background-hover: color-mix(in srgb, var(--t-b500) 8%, transparent);
+
+  --ifm-code-background: color-mix(in srgb, var(--t-b500) 15%, transparent);
+  --ifm-code-color: var(--t-link);
+  --ifm-pre-background: var(--t-pre);
+
+  --ifm-table-border-color: var(--t-border);
+  --ifm-table-head-background: var(--t-bg2);
+  --ifm-table-stripe-background: color-mix(in srgb, var(--t-text) 3.5%, transparent);
+  --ifm-blockquote-border-color: var(--t-b400);
+  --ifm-hr-border-color: var(--t-border);
+  --ifm-breadcrumb-color-active: var(--t-link);
+  --ifm-breadcrumb-item-background-active: var(--brand-tint);
+  --ifm-footer-background-color: var(--t-footer);
+  --docusaurus-highlighted-code-line-bg: color-mix(in srgb, var(--t-b500) 16%, transparent);
+
+  --title-grad: linear-gradient(100deg, var(--t-text) 30%, var(--t-primary) 100%);
+  --tone-note: var(--t-primary);
+}
+
+html[data-site-theme] .footer--dark {
+  --ifm-footer-background-color: var(--t-footer);
+}
+
+html[data-site-theme] ::selection {
+  background: color-mix(in srgb, var(--t-b500) 30%, transparent);
+}
+
+html[data-site-theme="sepia"] .markdown img,
+html[data-site-theme="forest"] .markdown img {
+  background: var(--t-raised);
+}
+
+@media (min-width: 997px) and (max-width: 1500px) {
+  .navbar {
+    --ifm-navbar-item-padding-horizontal: 0.5rem;
+    --ifm-navbar-padding-horizontal: 0.9rem;
+  }
+
+  .navbar__link {
+    font-size: 0.88rem;
+    white-space: nowrap;
+  }
+}
+
+/* Hover highlight (reader option): the line lifts slightly, the word pops more. */
+html[data-reading-hover="on"] .markdown .hover-focus-line {
+  background: var(--brand-tint);
+  box-shadow: 0 0 0 0.4rem var(--brand-tint);
+  border-radius: var(--radius-sm);
+  transform: translateX(4px);
+  transition: transform var(--dur-base) var(--ease-out),
+    background var(--dur-base) var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-reading-hover="on"] .markdown .hover-focus-line {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
  * 9. Print
  * ------------------------------------------------------------------ */
 

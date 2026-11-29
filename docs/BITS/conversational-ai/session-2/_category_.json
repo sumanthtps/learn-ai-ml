@@ -1,0 +1,8 @@
+{
+  "label": "Session 2 \u00b7 LLM foundations",
+  "position": 2,
+  "link": {
+    "type": "generated-index",
+    "description": "Tokenization and context windows, transformer architecture, generation, training and limits, and prompting techniques up to the prompt structure framework"
+  }
+}

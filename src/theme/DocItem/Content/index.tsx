@@ -10,6 +10,7 @@ import {useDocsIndex} from '@site/src/lib/docsIndex';
 import {useIsRead, useReadDocs, useToggleRead} from '@site/src/lib/progress';
 import {useReadingPrefs, type ReadingSize} from '@site/src/lib/readingPrefs';
 import VoiceReader from '@site/src/components/VoiceReader';
+import HoverFocus from '@site/src/components/HoverFocus';
 
 import styles from './styles.module.css';
 
@@ -92,6 +93,25 @@ function ReadingControls() {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
+        </svg>
+      </button>
+      <button
+        type="button"
+        className={styles.iconButton}
+        data-active={prefs.hover === 'on'}
+        onClick={() => setPrefs({hover: prefs.hover === 'on' ? 'off' : 'on'})}
+        title={prefs.hover === 'on' ? 'Turn off hover highlight' : 'Turn on hover highlight: the line you point at lifts slightly'}
+        aria-pressed={prefs.hover === 'on'}
+        aria-label="Toggle hover highlight">
+        <svg viewBox="0 0 24 24" className={styles.metaIcon} aria-hidden="true">
+          <path
+            d="M5 5l6.2 14 2-5.8L19 11.2 5 5Z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinejoin="round"
+          />
+          <path d="M14.5 14.5 19 19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
         </svg>
       </button>
     </div>
@@ -233,6 +253,7 @@ export default function ContentWrapper(props: Props): JSX.Element {
       <div ref={articleRef}>
         <Content {...props} />
       </div>
+      <HoverFocus articleRef={articleRef} />
     </>
   );
 }

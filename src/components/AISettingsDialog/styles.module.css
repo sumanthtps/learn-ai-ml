@@ -10,8 +10,8 @@
 .field { display: grid; gap: .38rem; margin: .85rem 0; }
 .field span { color: var(--text-strong); font-size: .81rem; font-weight: 620; }
 .field b { margin-left: .35rem; color: var(--accent-600); font-size: .65rem; font-weight: 650; text-transform: uppercase; }
-.field input { width: 100%; padding: .66rem .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-0); color: var(--ifm-color-content); font-family: var(--ifm-font-family-monospace); font-size: .82rem; }
-.field input:focus { outline: none; border-color: var(--brand-400); box-shadow: 0 0 0 3px var(--brand-tint); }
+.field input, .field select { width: 100%; padding: .66rem .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-0); color: var(--ifm-color-content); font-family: var(--ifm-font-family-monospace); font-size: .82rem; }
+.field input:focus, .field select:focus { outline: none; border-color: var(--brand-400); box-shadow: 0 0 0 3px var(--brand-tint); }
 .optionalHead { margin-top: 1.3rem; padding-top: 1.15rem; border-top: 1px solid var(--border-subtle); color: var(--text-strong); font-size: .82rem; font-weight: 680; }
 .hint, .storageHint { margin: .25rem 0 .65rem; color: var(--text-faint); font-size: .74rem; line-height: 1.5; }
 .checks { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin-top: 1rem; }

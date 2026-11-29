@@ -16,6 +16,43 @@ $ npm start
 
 This command starts a local development server and opens up a browser window. Most changes are reflected live without having to restart the server.
 
+### Ask AI with Codex CLI or Claude Code
+
+Ask AI supports Gemini / Groq API keys, Codex CLI, and Claude Code. Choose the
+provider in the chat composer or AI settings. Gemini / Groq remains the default;
+the AI news editor continues to use those API keys.
+
+To use an installed CLI and its existing sign-in:
+
+1. Sign in from a terminal with `codex login` or `claude auth login`.
+2. From this project, run `npm run ai:bridge` with Node.js 22 or newer.
+3. Open **Ask AI → AI settings**, choose **Codex CLI** or **Claude Code**, and
+   paste the bridge token printed in the terminal. Save settings.
+4. Keep the bridge running while you chat. Allow local network access if your
+   browser requests it. Each bridge restart creates a new token.
+
+The bridge listens only on `127.0.0.1:4318`. It sends page context, the selected
+passage and recent chat messages to your selected CLI through standard input.
+Each answer starts a fresh CLI process in a temporary directory, with no saved
+CLI conversation. Claude tools and external MCP servers are disabled. Codex
+uses its read-only sandbox with its shell tool disabled and user config ignored.
+Provider credentials stay in your CLI installation; no API key is required in
+the browser for CLI mode. Provider usage limits and charges still apply.
+
+The hosted site can use a bridge running on the reader's computer when the
+browser permits localhost requests. The bridge must run on the same computer
+as the browser. Connection errors appear in chat; CLI mode never silently
+switches to an API provider.
+
+Use `AI_BRIDGE_PORT` to change the port and update the local bridge address in
+settings. The bridge accepts local development origins and
+`https://learn-ai-ml.site` (including `www`). For another deployment, set
+`AI_BRIDGE_ORIGINS` to a comma-separated list of exact trusted origins when
+starting the bridge. Keep its token private.
+
+Run `npm run test:ask-ai` to check provider routing and the bridge without
+making paid model calls.
+
 ### Build
 
 ```

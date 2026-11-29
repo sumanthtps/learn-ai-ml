@@ -1,0 +1,8 @@
+{
+  "label": "Session 3 · Reasoning prompts, structured outputs and conversation design",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "In-context learning and reasoning prompts, temperature, top-p and structured outputs, conversational design patterns, and the memory demo that opens conversation state."
+  }
+}

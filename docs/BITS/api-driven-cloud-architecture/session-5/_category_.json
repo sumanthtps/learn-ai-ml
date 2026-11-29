@@ -1,0 +1,8 @@
+{
+  "label": "Session 5 · DataOps, Prefect and CI/CD for data pipelines",
+  "position": 5,
+  "link": {
+    "type": "generated-index",
+    "description": "DataOps in depth, orchestration with Prefect, CI/CD with GitHub Actions for data pipelines, and the pipeline project"
+  }
+}

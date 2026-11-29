@@ -9,10 +9,12 @@ import {useCallback, useSyncExternalStore} from 'react';
 export type ReadingSize = 'cozy' | 'default' | 'large';
 export type ReadingWidth = 'default' | 'wide';
 
-export type ReadingPrefs = {size: ReadingSize; width: ReadingWidth};
+export type ReadingHover = 'off' | 'on';
+
+export type ReadingPrefs = {size: ReadingSize; width: ReadingWidth; hover: ReadingHover};
 
 const KEY = 'learn-ai-ml:reading';
-const DEFAULTS: ReadingPrefs = {size: 'default', width: 'default'};
+const DEFAULTS: ReadingPrefs = {size: 'default', width: 'default', hover: 'off'};
 
 const listeners = new Set<() => void>();
 let cache: ReadingPrefs = DEFAULTS;
@@ -51,6 +53,7 @@ function apply(prefs: ReadingPrefs) {
   const root = document.documentElement;
   root.dataset.readingSize = prefs.size;
   root.dataset.readingWidth = prefs.width;
+  root.dataset.readingHover = prefs.hover;
 }
 
 export function useReadingPrefs() {

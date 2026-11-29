@@ -1,8 +1,9 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 
 import AISettingsDialog from '@site/src/components/AISettingsDialog';
-import {loadAISettings, type AISettings} from '@site/src/lib/aiSettings';
-import {generateWithAI, type GeminiMessage} from '@site/src/lib/gemini';
+import {ASK_AI_PROVIDERS, loadAISettings, saveAISettings, type AISettings, type AskAIProvider} from '@site/src/lib/aiSettings';
+import {askAIConfigurationError, generateTutorAnswer} from '@site/src/lib/askAI';
+import {type GeminiMessage} from '@site/src/lib/gemini';
 
 import {extractCurrentPageContext, type PageContext} from './ContextExtractor';
 import MarkdownLite from './MarkdownLite';
@@ -208,6 +209,12 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   useEffect(() => {
+    const onSettings = (event: Event) => setSettings((event as CustomEvent<AISettings>).detail);
+    window.addEventListener('learn-ai-ml:ai-settings', onSettings);
+    return () => window.removeEventListener('learn-ai-ml:ai-settings', onSettings);
+  }, []);
+
+  useEffect(() => {
     const textarea = inputRef.current;
     if (!textarea) return;
     textarea.style.height = 'auto';
@@ -262,7 +269,7 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
     }));
 
     try {
-      const answer = await generateWithAI(
+      const answer = await generateTutorAnswer(
         settings,
         {
           systemInstruction: `You are a patient AI tutor embedded in a learning website. Answer primarily from the supplied page. If the page does not contain enough information, say so clearly before giving brief general knowledge. Never invent a quote or source. Use valid GitHub-flavoured Markdown. Put code in fenced blocks with a language. Never put multiline code inside a Markdown table; place each code block after the table and refer to it by name. Format comparisons as proper Markdown tables with a header separator row. Prefer short sections, lists and concrete examples over dense paragraphs.\n\nPAGE TITLE: ${liveContext.title}\nPAGE URL: ${liveContext.url}\n\nPAGE CONTENT:\n${liveContext.content}`,
@@ -271,6 +278,7 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
         },
         controller.signal,
       );
+      if (controller.signal.aborted) return;
       setMessages((current) => [
         ...current,
         {id: id(), role: 'model', text: answer.text, provider: answer.provider, fallbackReason: answer.fallbackReason},
@@ -291,7 +299,7 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
     const question = text.trim();
     if (!question || loading) return;
 
-    if (!settings.geminiApiKey && !settings.groqApiKey) {
+    if (askAIConfigurationError(settings)) {
       setDraft(question);
       setSettingsOpen(true);
       return;
@@ -436,6 +444,21 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
           </div>
 
           <form className={styles.composer} onSubmit={(event) => {event.preventDefault(); send(draft);}}>
+            <label className={styles.providerPicker}>
+              Answer with
+              <select
+                aria-label="Ask AI provider"
+                value={settings.askAIProvider}
+                disabled={loading}
+                onChange={(event) => {
+                  const updated = {...settings, askAIProvider: event.target.value as AskAIProvider};
+                  setSettings(updated);
+                  saveAISettings(updated);
+                  setError('');
+                }}>
+                {ASK_AI_PROVIDERS.map(({value, label}) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
             {quote && (
               <div className={styles.quoteChip}>
                 <span className={styles.quoteChipLabel}>Asking about</span>

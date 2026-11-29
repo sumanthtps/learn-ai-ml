@@ -1,4 +1,5 @@
 import DOMPurify from 'dompurify';
+import katex from 'katex';
 import {marked} from 'marked';
 import {useEffect, useMemo, useRef} from 'react';
 
@@ -32,17 +33,66 @@ const CODE_LANGUAGE_ALIASES: Record<string, string> = {
   yml: 'yaml',
 };
 
+
+type MathSlot = {tex: string; display: boolean};
+
+const MATH_PATTERNS: Array<{pattern: RegExp; display: boolean}> = [
+  {pattern: /\\\[([\s\S]+?)\\\]/g, display: true},
+  {pattern: /\$\$([\s\S]+?)\$\$/g, display: true},
+  {pattern: /^[ \t]*\[[ \t]*\n([\s\S]+?)\n[ \t]*\][ \t]*$/gm, display: true},
+  {pattern: /\\\(([\s\S]+?)\\\)/g, display: false},
+  {pattern: /(?<![\\$\w])\$(?![\s$])([^$\n]+?)(?<![\s\\])\$(?![\d\w])/g, display: false},
+];
+
+const CODE_SPLIT = /(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/;
+const PLACEHOLDER = (index: number) => `MATHSLOT${index}END`;
+
+/** Pull formulas out before Markdown sees them, since Markdown eats the backslashes. */
+function extractMath(source: string): {text: string; slots: MathSlot[]} {
+  const slots: MathSlot[] = [];
+  const text = source
+    .split(CODE_SPLIT)
+    .map((part, index) => {
+      if (index % 2 === 1) return part;
+      let result = part;
+      for (const {pattern, display} of MATH_PATTERNS) {
+        result = result.replace(pattern, (match, tex: string) => {
+          const isBareBlock = match.trimStart().startsWith('[') && !match.includes('\\[');
+          if (isBareBlock && !/\\[a-zA-Z]/.test(tex)) return match;
+          slots.push({tex: tex.trim(), display});
+          return PLACEHOLDER(slots.length - 1);
+        });
+      }
+      return result;
+    })
+    .join('');
+  return {text, slots};
+}
+
+function renderMath(html: string, slots: MathSlot[]): string {
+  return html.replace(/MATHSLOT(\d+)END/g, (_, id: string) => {
+    const slot = slots[Number(id)];
+    if (!slot) return '';
+    return katex.renderToString(slot.tex, {
+      displayMode: slot.display,
+      throwOnError: false,
+      output: 'html',
+    });
+  });
+}
+
 /** Render model output as sanitised GitHub-flavoured Markdown. */
 export default function MarkdownLite({children}: {children: string}) {
   const rootRef = useRef<HTMLDivElement>(null);
   const html = useMemo(() => {
     if (typeof window === 'undefined') return '';
-    const rendered = marked.parse(children, {
+    const {text, slots} = extractMath(children);
+    const rendered = marked.parse(text, {
       async: false,
       breaks: true,
       gfm: true,
     }) as string;
-    return DOMPurify.sanitize(rendered, {USE_PROFILES: {html: true}});
+    return renderMath(DOMPurify.sanitize(rendered, {USE_PROFILES: {html: true}}), slots);
   }, [children]);
 
   useEffect(() => {

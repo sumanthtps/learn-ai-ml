@@ -69,6 +69,19 @@ Vercel uses `npm ci` and `npm run build`, then serves `build/`, as configured in
 `vercel.json`. Commit both `package.json` and `package-lock.json` when changing
 dependencies. The project uses the public npm registry through `.npmrc`.
 
+The production build gives Node a 6 GiB heap and runs JavaScript minification
+without extra Terser workers. The full course collection exceeds Node's default
+heap during client compilation. These settings live in `npm run build`, so
+local builds and Vercel use the same limits. Keep Vercel's build command set to
+`npm run build` rather than invoking `docusaurus build` directly.
+
+For an isolated build, set `DOCUSAURUS_GENERATED_FILES_DIR_NAME` and pass an
+output directory, for example:
+
+```bash
+DOCUSAURUS_GENERATED_FILES_DIR_NAME=.docusaurus-verify npm run build -- --out-dir .lecture-import/build-verify
+```
+
 `vscode-languageserver-types` is an explicit runtime dependency because Mermaid's
 Langium parser imports it directly without declaring it in its own dependencies.
 Keep it installed even though this site does not use a VS Code language server.

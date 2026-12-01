@@ -53,7 +53,7 @@ HITS asks a slightly different question. Some pages are good lists of links, and
 
 A hyperlink can be read as a page referring readers to another page. If many important pages refer to one destination, that destination may be worth examining. This signal is different from a document's words: the target could be described by other authors even if it does not repeat the query phrase. Two classical ways to use that graph are **PageRank** and **HITS**.
 
-PageRank imagines a random surfer who usually follows a link and sometimes jumps to a random page. A page receives a share of each linking page's current rank, divided by that linking page's number of outgoing links. The jump or **teleport** term prevents the walk from being trapped in a disconnected region under the usual complete model. With three pages, follow-link probability $d=0.85$, and two incoming pages each at rank $1/3$ with one outgoing link, the single update is $(1-0.85)/3+0.85(1/3+1/3)\approx 0.617$. One update is not a final stationary score.
+PageRank imagines a random surfer who usually follows a link and sometimes jumps to a random page. A page receives a share of each linking page's current rank, divided by that linking page's number of outgoing links. The jump or **teleport** term prevents the walk from being trapped in a disconnected region under the usual complete model. With three pages, follow-link probability $d=0.85$, and two incoming pages each at rank $1/3$ with one outgoing link, the single update is $(1-0.85)/3+0.85(1/3+1/3) \approx 0.617$. One update is not a final stationary score.
 
 HITS treats **hubs** and **authorities** as two roles. A good hub links to good authorities; a good authority receives links from good hubs. Repeated updates reinforce both, usually within a query-selected subgraph. A directory page can be a useful hub without being the definitive answer itself. Neither score proves factual correctness, and both can be manipulated by artificial links.
 
@@ -362,7 +362,7 @@ Test link features on judged queries after controlling for lexical and semantic 
 
 ## Work through the random-surfer graph
 
-At step zero, A, B and P each have rank $1/3$. A passes its entire follow-link share to P, because A has one out-link. B does the same. P passes its follow-link share to A. Every page also receives $(1-d)/3=0.05$ from uniform teleportation. After one update, P has $0.05+0.85(1/3+1/3)\approx 0.617$, A has $0.05+0.85(1/3)\approx 0.333$, and B has only $0.05$. The total is one. The lab's first button press displays those values.
+At step zero, A, B and P each have rank $1/3$. A passes its entire follow-link share to P, because A has one out-link. B does the same. P passes its follow-link share to A. Every page also receives $(1-d)/3=0.05$ from uniform teleportation. After one update, P has $0.05+0.85(1/3+1/3) \approx 0.617$, A has $0.05+0.85(1/3) \approx 0.333$, and B has only $0.05$. The total is one. The lab's first button press displays those values.
 
 On the second update, P uses the *previous step's* A and B ranks, not values that are being changed mid-loop. This synchronous rule matters. Updating a dictionary in place can accidentally make later pages in the loop see newer ranks than earlier ones, creating an order-dependent algorithm. The code constructs a fresh mapping each time. Continue the updates and the ranks approach a stable distribution; the first value 0.617 is a worked step, not the final authority of P.
 

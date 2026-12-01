@@ -69,11 +69,10 @@ Vercel uses `npm ci` and `npm run build`, then serves `build/`, as configured in
 `vercel.json`. Commit both `package.json` and `package-lock.json` when changing
 dependencies. The project uses the public npm registry through `.npmrc`.
 
-The production build gives Node a 6 GiB heap and runs JavaScript minification
-without extra Terser workers. The full course collection exceeds Node's default
-heap during client compilation. These settings live in `npm run build`, so
-local builds and Vercel use the same limits. Keep Vercel's build command set to
-`npm run build` rather than invoking `docusaurus build` directly.
+The production build uses Docusaurus Faster for bundling and minification and
+shares compiled MDX between the client and server. `npm run build` sets a 4 GiB
+Node heap and limits build concurrency to leave memory for rendering pages and
+creating the search index. Vercel uses the same build command.
 
 For an isolated build, set `DOCUSAURUS_GENERATED_FILES_DIR_NAME` and pass an
 output directory, for example:

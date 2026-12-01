@@ -5,7 +5,7 @@
   "scripts": {
     "docusaurus": "docusaurus",
     "start": "docusaurus start",
-    "build": "DOCUSAURUS_GENERATED_FILES_DIR_NAME=${DOCUSAURUS_GENERATED_FILES_DIR_NAME:-.docusaurus-build} TERSER_PARALLEL=false node --max-old-space-size=6144 node_modules/@docusaurus/core/bin/docusaurus.mjs build",
+    "build": "DOCUSAURUS_GENERATED_FILES_DIR_NAME=${DOCUSAURUS_GENERATED_FILES_DIR_NAME:-.docusaurus-build} RAYON_NUM_THREADS=${RAYON_NUM_THREADS:-2} DOCUSAURUS_SSR_CONCURRENCY=${DOCUSAURUS_SSR_CONCURRENCY:-4} node --max-old-space-size=4096 node_modules/@docusaurus/core/bin/docusaurus.mjs build",
     "swizzle": "docusaurus swizzle",
     "deploy": "DOCUSAURUS_GENERATED_FILES_DIR_NAME=.docusaurus-build docusaurus deploy",
     "clear": "docusaurus clear && DOCUSAURUS_GENERATED_FILES_DIR_NAME=.docusaurus-build docusaurus clear",
@@ -36,6 +36,7 @@
     "vscode-languageserver-types": "3.17.5"
   },
   "devDependencies": {
+    "@docusaurus/faster": "3.10.1",
     "@docusaurus/module-type-aliases": "^3.10.1",
     "@docusaurus/tsconfig": "^3.10.1",
     "@docusaurus/types": "^3.10.1",

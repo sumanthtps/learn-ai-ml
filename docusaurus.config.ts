@@ -9,6 +9,15 @@ const math = require("remark-math");
 const katex = require("rehype-katex");
 
 const config: Config = {
+  future: {
+    faster: {
+      rspackBundler: true,
+      swcJsLoader: true,
+      swcJsMinimizer: true,
+      swcHtmlMinimizer: true,
+      mdxCrossCompilerCache: true,
+    },
+  },
   markdown: {
     mermaid: true,
     hooks: {

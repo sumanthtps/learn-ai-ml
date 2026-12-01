@@ -1,0 +1,8 @@
+{
+  "label": "Session 1 \u00b7 Performance Metrics and Complexity Analysis",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "description": "Why performance is measured, time and space complexity, throughput and latency with Little's Law, speedup, Amdahl's Law and efficiency. Class of Prof. S P Chokkalingam."
+  }
+}

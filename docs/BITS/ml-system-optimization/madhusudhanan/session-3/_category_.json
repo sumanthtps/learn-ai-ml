@@ -1,0 +1,8 @@
+{
+  "label": "Session 3 · Multi-core, caches, GPUs and clusters",
+  "position": 3,
+  "link": {
+    "type": "generated-index",
+    "description": "The power wall, caches and bandwidth, NUMA and coherence, threads, pipelines, SIMD and MIMD, GPGPUs, clusters and resource management. Class of Prof. Madhusudhanan B."
+  }
+}

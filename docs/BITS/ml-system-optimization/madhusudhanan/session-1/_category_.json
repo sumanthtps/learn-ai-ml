@@ -1,0 +1,8 @@
+{
+  "label": "Session 1 · Course introduction, cost, complexity and speedup",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "description": "Why ML systems need optimising, tokens and embeddings, memory and parallelism, then complexity, throughput, latency, speedup, Amdahl's law and efficiency. Class of Prof. Madhusudhanan B."
+  }
+}

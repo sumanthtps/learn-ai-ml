@@ -1,8 +1,0 @@
-{
-  "label": "Session 2 · Parallelization paradigms",
-  "position": 2,
-  "link": {
-    "type": "generated-index",
-    "description": "How to split a computation across N processors: the overhead model and the best processor count, data-level, task-level and algorithm-specific parallelism, and how to choose between them."
-  }
-}

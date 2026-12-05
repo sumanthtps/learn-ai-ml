@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1280 720" width="1280" height="720"><rect width="1280" height="720" fill="#fff"/>
+<g>
+<text x="32.47412073490814" y="94.5" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="24.0" fill="#000">Memory</tspan><tspan font-size="24.0" fill="#000"> </tspan><tspan font-size="24.0" fill="#000">bottlenecks</tspan></text>
+</g>
+<g>
+<path d="M150.24 162.56 L1130.61 162.56 L1130.61 588.81 L150.24 588.81 L150.24 162.56 Z" fill="none" stroke="#237A94" stroke-width="1.9998950131233597"/>
+</g>
+<g>
+<text x="159.51191601049868" y="574.9" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="24.9" fill="#999999">GPU</tspan></text>
+</g>
+<g>
+<text x="204.24503937007876" y="200.9" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="21.3" fill="#666666">Compute</tspan><tspan font-size="21.3" fill="#666666"> </tspan><tspan font-size="21.3" fill="#666666">units</tspan></text>
+</g>
+<g>
+<path d="M1089.78 282.75 L191.09 282.75 L191.09 180.36 L1089.78 180.36 L1089.78 282.75 Z" fill="#FFECED" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M191.09 180.36 L1089.78 180.36 L1089.78 282.75 L191.09 282.75 L191.09 180.36 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M539.42 244.07 L630.37 244.07 L630.37 211.26 L539.42 211.26 L539.42 244.07 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M539.42 211.26 L630.37 211.26 L630.37 275.08 L539.42 275.08 L539.42 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M652.10 244.07 L743.05 244.07 L743.05 211.26 L652.10 211.26 L652.10 244.07 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M652.10 211.26 L743.05 211.26 L743.05 275.08 L652.10 275.08 L652.10 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M764.31 244.07 L855.27 244.07 L855.27 211.26 L764.31 211.26 L764.31 244.07 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M764.31 211.26 L855.27 211.26 L855.27 275.25 L764.31 275.25 L764.31 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M876.53 242.99 L967.48 242.99 L967.48 211.26 L876.53 211.26 L876.53 242.99 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M876.53 211.26 L967.48 211.26 L967.48 275.25 L876.53 275.25 L876.53 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M988.75 244.07 L1079.70 244.07 L1079.70 211.26 L988.75 211.26 L988.75 244.07 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M988.75 211.26 L1079.70 211.26 L1079.70 275.25 L988.75 275.25 L988.75 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M202.80 243.24 L293.75 243.24 L293.75 211.26 L202.80 211.26 L202.80 243.24 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M202.80 211.26 L293.75 211.26 L293.75 275.08 L202.80 275.08 L202.80 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M315.02 244.07 L405.97 244.07 L405.97 211.26 L315.02 211.26 L315.02 244.07 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M315.02 211.26 L405.97 211.26 L405.97 275.08 L315.02 275.08 L315.02 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M427.23 244.07 L518.18 244.07 L518.18 211.26 L427.23 211.26 L427.23 244.07 Z" fill="#F4C4D1" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M427.23 211.26 L518.18 211.26 L518.18 275.08 L427.23 275.08 L427.23 211.26 Z" fill="none" stroke="#F65B66" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<text x="200.3934908136483" y="201.4" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="21.3" fill="#434343">Compute</tspan><tspan font-size="21.3" fill="#434343"> </tspan><tspan font-size="21.3" fill="#434343">Units</tspan></text>
+</g>
+<g>
+<path d="M1089.34 546.03 L190.65 546.03 L190.65 299.18 L1089.34 299.18 L1089.34 546.03 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M190.65 299.18 L1089.34 299.18 L1089.34 546.03 L190.65 546.03 L190.65 299.18 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<text x="207.48577427821522" y="334.6" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="21.3" fill="#434343">Memory</tspan><tspan font-size="21.3" fill="#434343"> </tspan><tspan font-size="21.3" fill="#434343">VRAM</tspan></text>
+</g>
+<g>
+<rect x="216.75590551181102" y="372.9168503937008" width="151.37774278215227" height="83.63989501312335" rx="0" fill="#FFFFFF" stroke="#000000" stroke-width="0.9998950131233596"/>
+<text x="216.75590551181102" y="415.4" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">LLM</tspan></text>
+</g>
+<g>
+<rect x="381.5887664041995" y="372.91748031496064" width="131.02225721784777" height="98.89868766404197" rx="0" fill="#BBD4F9" stroke="#1B73EB" stroke-width="0.9998950131233596"/>
+<text x="447.0998950131234" y="401.4" text-anchor="middle" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">KV</tspan></text>
+<text x="447.0998950131234" y="436.9" text-anchor="middle" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">cache</tspan></text>
+</g>
+<g>
+<path d="M293.76 275.49 L202.80 275.49 L202.80 243.24 L293.76 243.24 L293.76 275.49 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M293.76 243.24 L293.76 275.49 L202.80 275.49 L202.80 243.24 L293.76 243.24 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M406.09 276.32 L315.13 276.32 L315.13 244.07 L406.09 244.07 L406.09 276.32 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M406.09 244.07 L406.09 276.32 L315.13 276.32 L315.13 244.07 L406.09 244.07 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M518.43 276.32 L427.47 276.32 L427.47 244.07 L518.43 244.07 L518.43 276.32 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M518.43 244.07 L518.43 276.32 L427.47 276.32 L427.47 244.07 L518.43 244.07 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M630.76 276.32 L539.80 276.32 L539.80 244.07 L630.76 244.07 L630.76 276.32 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M630.76 244.07 L630.76 276.32 L539.80 276.32 L539.80 244.07 L630.76 244.07 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M743.09 276.32 L652.13 276.32 L652.13 244.07 L743.09 244.07 L743.09 276.32 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M743.09 244.07 L743.09 276.32 L652.13 276.32 L652.13 244.07 L743.09 244.07 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M855.42 276.32 L764.46 276.32 L764.46 244.07 L855.42 244.07 L855.42 276.32 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M855.42 244.07 L855.42 276.32 L764.46 276.32 L764.46 244.07 L855.42 244.07 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M967.76 275.24 L876.79 275.24 L876.79 242.99 L967.76 242.99 L967.76 275.24 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M967.76 242.99 L967.76 275.24 L876.79 275.24 L876.79 242.99 L967.76 242.99 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M1080.09 276.32 L989.13 276.32 L989.13 244.07 L1080.09 244.07 L1080.09 276.32 Z" fill="#EBFAFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M1080.09 244.07 L1080.09 276.32 L989.13 276.32 L989.13 244.07 L1080.09 244.07 Z" fill="none" stroke="#237A94" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M1069.96 307.43 L220.58 307.43 L220.58 279.84 L1069.96 279.84 L1069.96 307.43 Z" fill="#FFDE7E" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M220.58 279.84 L1069.96 279.84 L1069.96 307.43 L220.58 307.43 L220.58 279.84 Z" fill="none" stroke="#595959" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<image x="634.2950831146106" y="273.39962102568074" width="11.549816272965927" height="40.224259704859435" preserveAspectRatio="none" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABIAAAA8CAYAAABraOoRAAAABmJLR0QA/wD/AP+gvaeTAAAACXBIWXMAAA7EAAAOxAGVKw4bAAADZUlEQVRYhc3Wz0vbUBwA8O97NdhU6ypCrZPN2VpaDwVpVZrGMbbbYKf9ZBeVbXh3F6/+A7vvouguG7Njp+0iYzCsybCtIDLqjxaEMavF1M4f/UXzdlgSStu0TSvoFwrNyzeffvPyfXlFhBBQi+Xl5dd+v/8NAIDVauVnZmYYtVysdoIQggKBwCv5OBaLeePxuEMzFIvFvPv7+4PFYxzHTWiGAoHAy9IxnufHRVHU1Q1lMpn2YDD4rHT8+Pi4NxKJ3KsbCoVCT7PZbHulcxzHTdYNVbotOdbX1x+m0+lrNaF4PO6MRqM+NSifz+tDodCTmtDKyopqNXKsrq5OVoUKhQLF8/x4LSgajbIHBwd2VWhjY+PBycmJuRYE8L8VVKFqk1waHMdNiKKoXK98SSaTvZubm/frhZLJ5I2tra27ZRDP8xOEENVOrxQ8zytLBgMoC/SFFgQAIBwOP8pkMkYF2t7evpNIJGxaoVwuZ5B7CgNom+TSkJcMPj8/N4XD4ceNQjs7O7cTiYQNr62tPc/n8/pGIamqcZ3dbn+bSqWuNwMJgnAL7+3teZpBAACOjo76NPVNtUC5XK5VakQktTwihCBCCJ6enhYAAMnJs7OzgwaD4ZgQggkhSMrFhBDUQlFUttoPFR90dHQctrW1CZUSq25HZSpColp+NajsHEJIdTe9nIoA4GIqwhhfYkVQ8ugBruJkX72K4KIef6O3pmmOWgRBuAkABCEkIoSI9BHPzs46S3LFdDp9TZonJU/CCZqamlL/W6shLuwNibu6uvaaRfr6+oLY6/W+axZiWXauaYiiqPTo6Oh7bDabdwcGBlYahTwej5+m6RQGAGAYZqFRiGXZOQDpqXk8niWKotJaEbPZvGu3238oEE3Tf91u9yetkM/nm5e7XekjhmEWtSAIIbH4GgVyOBzfOzs7f9cLuVyuryaT6U8ZhDEuaKlKnuQyCACg3p4yGo2HLpfriyrU3d29bbPZVmtBDMMs6nS6vCokJS3UgliWnS8dK4OGh4c/UhSVUUNsNlvAYrFEakI0TaeGhoY+q0FjY2NzlcYrvo98Pt9CpfHW1tZTt9u9VDfkdDq/FfeIHCMjIx/0ev1p3RDGuFCpFUp7pyYEUL5kenp6fvX39//UDFkslojVauWLq6m2Hf0D06t4DSyBROQAAAAASUVORK5CYII="/>
+</g>
+<g>
+<path d="M641.42 423.60 L590.19 423.60 L590.19 372.37 L641.42 372.37 L641.42 423.60 Z" fill="#FFFFFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M590.19 372.37 L641.42 372.37 L641.42 423.60 L590.19 423.60 L590.19 372.37 Z" fill="none" stroke="#4696AA" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M572.31 423.60 L521.08 423.60 L521.08 372.37 L572.31 372.37 L572.31 423.60 Z" fill="#FFFFFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M521.08 372.37 L572.31 372.37 L572.31 423.60 L521.08 423.60 L521.08 372.37 Z" fill="none" stroke="#F47272" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<path d="M659.29 372.37 L710.53 372.37 L710.53 423.60 L659.29 423.60 L659.29 372.37 Z" fill="none" stroke="#5AB46E" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<text x="675.2994225721785" y="406.8" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">V</tspan></text>
+</g>
+<g>
+<path d="M856.00 501.19 L728.04 501.19 L728.04 373.14 L856.00 373.14 L856.00 501.19 Z" fill="#FFFFFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M728.04 373.14 L856.00 373.14 L856.00 501.19 L728.04 501.19 L728.04 373.14 Z" fill="none" stroke="#E6A064" stroke-width="4.800419947506562"/>
+</g>
+<g>
+<text x="790.4425196850394" y="445.6" text-anchor="middle" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">S</tspan></text>
+</g>
+<g>
+<path d="M996.87 501.15 L868.91 501.15 L868.91 373.11 L996.87 373.11 L996.87 501.15 Z" fill="#FFFFFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M868.91 373.11 L996.87 373.11 L996.87 501.15 L868.91 501.15 L868.91 373.11 Z" fill="none" stroke="#B45F06" stroke-width="4.800419947506562"/>
+</g>
+<g>
+<text x="923.3077165354331" y="445.6" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">A</tspan></text>
+</g>
+<g>
+<path d="M710.53 423.69 L659.29 423.69 L659.29 372.46 L710.53 372.46 L710.53 423.69 Z" fill="#FFFFFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M659.29 372.46 L710.53 372.46 L710.53 423.69 L659.29 423.69 L659.29 372.46 Z" fill="none" stroke="#5AB46E" stroke-width="0.9998950131233596"/>
+</g>
+<g>
+<text x="535.4885039370079" y="406.5" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">Q</tspan><tspan font-size="28.4" fill="#000">	</tspan><tspan font-size="28.4" fill="#000">K</tspan><tspan font-size="28.4" fill="#000">	</tspan><tspan font-size="28.4" fill="#000">V</tspan></text>
+</g>
+<g>
+<path d="M1056.73 423.10 L1005.54 423.10 L1005.54 371.90 L1056.73 371.90 L1056.73 423.10 Z" fill="#FFFFFF" stroke="none" stroke-width="0"/>
+</g>
+<g>
+<path d="M1005.54 371.90 L1056.73 371.90 L1056.73 423.10 L1005.54 423.10 L1005.54 371.90 Z" fill="none" stroke="#965AC8" stroke-width="2.600944881889764"/>
+</g>
+<g>
+<text x="1019.9582152230971" y="406.0" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="28.4" fill="#000">O</tspan></text>
+</g>
+<g>
+<path d="M724.01 366.86 L1003.70 366.86 L1003.70 507.29 L724.01 507.29 L724.01 366.86 Z" fill="none" stroke="#F65B66" stroke-width="7.99989501312336"/>
+</g>
+<g>
+<text x="845.7828871391076" y="541.4" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="42.7" fill="#F65B66" font-weight="bold">N</tspan><tspan font-size="18.7" fill="#F65B66" font-weight="bold">2</tspan></text>
+</g>
+<g>
+<text x="245.969343832021" y="648.6" text-anchor="start" font-family="Arial, sans-serif" xml:space="preserve"><tspan font-size="32.0" fill="#000">Wasting memory B.W in reloading S and A, both are huge in size</tspan></text>
+</g>
+</svg>

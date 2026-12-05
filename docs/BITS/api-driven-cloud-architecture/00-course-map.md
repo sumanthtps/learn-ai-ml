@@ -119,7 +119,7 @@ flowchart LR
 | CS03 | Cloud native application ([chapters](/docs/bits/api-driven-cloud-architecture/session-3/microservices-in-depth)) |
 | CS04 | Introduction to data science and machine learning, and their lifecycles ([chapters](/docs/bits/api-driven-cloud-architecture/session-4/big-data-and-the-five-vs)) |
 | CS05 | API-driven cloud native data pipeline ([chapters](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth): [DataOps in depth](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth), [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration), [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architecture/session-5/ci-cd-for-data-pipelines), [project walkthrough](/docs/bits/api-driven-cloud-architecture/session-5/pipeline-project-and-questions)) |
-| CS06 | API-driven ML pipelines |
+| CS06 | API-driven ML pipelines ([chapters](/docs/bits/api-driven-cloud-architecture/session-6/before-you-start): [before you start](/docs/bits/api-driven-cloud-architecture/session-6/before-you-start), [contracts, batch, streaming and backfills](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill), [observability, SLOs, lineage and execution](/docs/bits/api-driven-cloud-architecture/session-6/slo-lineage-execution), [idempotency, retries, security and release](/docs/bits/api-driven-cloud-architecture/session-6/idempotency-release), [cheatsheet](/docs/bits/api-driven-cloud-architecture/session-6/cheatsheet)) |
 | CS07 | Tools review, case study |
 | CS08 | Basic APIs for AI applications: NLP, computer vision, speech recognition |
 | CS09 | Language models (LLMs) |

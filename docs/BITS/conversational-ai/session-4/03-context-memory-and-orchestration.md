@@ -108,7 +108,7 @@ The windowed buffer cuts the history. In the example, turn 1 is cut, and turns 2
 
 Because of that loss, there is a third strategy: a summariser. All previous turns are summarised. Suppose the previous turns used 500 tokens. They are summarised into about 50 tokens, and that short history is what goes in the prompt.
 
-Memory is discussed in detail in a later lecture (Lecture 5 of the course), so only the outline is given here. The detail is in [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types) and [Context engineering and privacy](/docs/bits/conversational-ai/session-5/context-engineering).
+Memory is discussed in detail in a later lecture (Lecture 5 of the course), so only the outline is given here. The detail is taught in session 6: [Short-term memory and long-term memory](/docs/bits/conversational-ai/session-6/memory-types) and [Context engineering, personalisation and privacy](/docs/bits/conversational-ai/session-6/context-engineering).
 
 :::note Lecture numbers
 "L4", "L5" and so on in this chapter are the course's own lecture numbers. They are not the same as the class meeting numbers used on this site.
@@ -148,7 +148,7 @@ This is the reference architecture for an AI system, from the top.
 - **Orchestrator.** Who divides the work among all these parts? The orchestrator. It can be a workflow, a router or an agent loop, and it decides the next step.
 - **LLM layer.** Which LLM answers, with its prompts and structured outputs.
 - **Tools and retrieval.** APIs, databases and retrieval. These are covered in later lectures (L4, L6 to L8).
-- **State and memory stores.** State is nothing but memory: session cache, database, vector store. It is covered in a later lecture (L5): see [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types).
+- **State and memory stores.** State is nothing but memory: session cache, database, vector store. It is covered in a later lecture (L5): see [Short-term memory and long-term memory](/docs/bits/conversational-ai/session-6/memory-types).
 - **Cross-cutting concerns** touch every layer: guardrails (L12), observability and evaluation (L11, L13), and security and governance (L15 to L16).
 
 This repeats the content of the earlier chapters, now placed in one stack. Each layer has one job, so you can swap a channel, a model or a store without rewriting the others.
@@ -217,7 +217,7 @@ That is also a design choice. It is a full session's worth of material, so it is
 Part A has been a fundamental overview. Wherever a topic was deferred, a later lecture takes it:
 
 - Tools and function calling, for example fetching a calendar to check the date of a mid-semester exam registration: a later class covers it, in [Function calling and JSON schema](/docs/bits/conversational-ai/session-5/function-calling) and [ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents).
-- Memory (state) in Lecture 5: [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types).
+- Memory (state) in Lecture 5: [Short-term memory and long-term memory](/docs/bits/conversational-ai/session-6/memory-types).
 - Vector databases, the long-term memory, in Lecture 6.
 - Planning and orchestration in Lectures 9 and 10.
 

@@ -1,18 +1,18 @@
 ---
 id: bits-conv-s5-cheatsheet
-title: "Session 5 cheatsheet: efficient models, quantisation, token economics, function calling, ReAct and memory"
+title: "Session 5 cheatsheet: efficient models, quantisation, token economics, function calling and ReAct"
 sidebar_label: "99 · Cheatsheet"
 sidebar_position: 99
 slug: /bits/conversational-ai/session-5/cheatsheet
-description: "Revision sheet for session 5: quadratic attention and model tiering, quantisation and the KV cache, token prices and self-hosting, function calling, the ReAct loop with its guards and cost, memory types, context engineering and privacy duties."
+description: "Revision sheet for session 5: quadratic attention and model tiering, quantisation and the KV cache, token prices and self-hosting, function calling, and the ReAct loop with its guards and cost."
 tags: [bits, conversational-ai]
 ---
 
-**In one line.** A served model must fit in memory and in budget, so shrink it, cache it and route to it with care; then let it call tools in a guarded loop, and give the agent governed memory.
+**In one line.** A served model must fit in memory and in budget, so shrink it, cache it and route to it with care; then let it call tools in a guarded loop.
 
 :::note Status of this sheet
 - The class recording of 28 November 2026 had no quiz. The practice questions on the chapters were written for this site.
-- Chapters 1 to 5 follow the recording. Chapters 6 and 7 come from slides that have not yet been presented in class, so they follow no lecture.
+- Chapters 1 to 5 follow the recording. Memory types and context engineering are taught in session 6: see the [session 6 cheatsheet](/docs/bits/conversational-ai/session-6/cheatsheet).
 - Numbers below are those printed in the chapters. Prices, model sizes and company figures are the class's illustrations and were not checked against vendor pages.
 :::
 
@@ -24,12 +24,10 @@ flowchart TB
   B --> C["3 Token economics<br/>input, output, cached input,<br/>routing bill, break-even"]
   C --> D["4 Function calling<br/>JSON Schema, model decides,<br/>application executes"]
   D --> E["5 ReAct and production<br/>think, act, observe, guards,<br/>daily bill"]
-  E --> F["6 Memory types (slides)<br/>short-term, episodic, semantic,<br/>procedural"]
-  F --> G["7 Context engineering (slides)<br/>four techniques, five privacy duties"]
   PRE["Before you start"] -. "background" .-> A
 ```
 
-Pages: [Before you start](/docs/bits/conversational-ai/session-5/before-you-start), [1 Efficient models](/docs/bits/conversational-ai/session-5/efficient-models), [2 Quantisation and KV cache](/docs/bits/conversational-ai/session-5/quantization-and-kv-cache), [3 Token economics](/docs/bits/conversational-ai/session-5/token-economics), [4 Function calling](/docs/bits/conversational-ai/session-5/function-calling), [5 ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents), [6 Memory types](/docs/bits/conversational-ai/session-5/memory-types), [7 Context engineering](/docs/bits/conversational-ai/session-5/context-engineering).
+Pages: [Before you start](/docs/bits/conversational-ai/session-5/before-you-start), [1 Efficient models](/docs/bits/conversational-ai/session-5/efficient-models), [2 Quantisation and KV cache](/docs/bits/conversational-ai/session-5/quantization-and-kv-cache), [3 Token economics](/docs/bits/conversational-ai/session-5/token-economics), [4 Function calling](/docs/bits/conversational-ai/session-5/function-calling), [5 ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents).
 
 ## Before you start: the ideas to know
 
@@ -43,9 +41,6 @@ Page: [Before you start](/docs/bits/conversational-ai/session-5/before-you-start
 | Price per million tokens | Tokens over a million, times the price | 3,000 in and 500 out at \$2 and \$10 is \$0.011 |
 | JSON and schema | Named fields, types, required list | Missing `location` makes the reply invalid |
 | Loop with a stop rule | A limit bounds the cost | 5 rounds at 1,000 tokens is at most 5,000 |
-| Cosine similarity | How close two vectors point | cos of [1, 0] and [1, 1] is 0.707 |
-| Min-max scaling | Smallest to 0, largest to 1 | 1, 8, 2, 7 become 0, 1, 0.143, 0.857 |
-| Personal data | Needs consent, a limit and deletion | 30-day limit: readable day 29, gone day 31 |
 
 $$
 \text{memory} = \text{parameters} \times \text{bytes per parameter}
@@ -635,179 +630,6 @@ Chapter: [ReAct and production agents](/docs/bits/conversational-ai/session-5/re
 | Trusting the prompt to keep the agent safe | Role checks, input checks, output redaction outside the model |
 | Handing the agent every tool | Small, focused set |
 
-## Chapter 6: Memory types and stores (slides)
-
-Chapter: [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types).
-
-:::warning Slides not yet presented
-This chapter follows slides that have not been presented in a recorded class. Nothing here follows a lecture. Park et al. (2023) was not read, apart from its abstract page opened on 28 November 2026.
-:::
-
-### Key terms
-
-| Term | Meaning | Example |
-| --- | --- | --- |
-| Stateless | Nothing persists between calls | "What is my name?" with no history |
-| Short-term (working) memory | Conversation history sent each call | Last 3 turns |
-| Long-term memory | Persists across sessions | Last week's task run |
-| Episodic | What happened, with time | "Discussed the election with Maria at 09:30" |
-| Semantic | What is true | `project.test_framework` is `pytest` |
-| Procedural | How to do things | Skill `mineWoodLog` |
-| Model-native memory | In the window or weights | The prompt |
-| External-tool memory | Separate system called as a tool | Vector database |
-| Memory stream | Time-stamped natural-language log | Four diary lines |
-
-### Short-term and long-term
-
-- A ReAct episode's trace is discarded when it ends. Memory keeps the useful parts.
-- Agent is the LLM plus reasoning, memory and tools. Loop: query, reason, act, observe, answer.
-- Short-term memory is limited by the window. Even 1M-token windows fill, cost more per call, and recall drops as context grows ("lost in the middle").
-- Three fixes: trimming (drop the oldest turns), summarisation (rolling summary), compaction (APIs summarise or clear old context).
-- Long-term common approach: embed past interactions, store in a vector database, retrieve the most relevant.
-- Design rule: keep in the window only what is needed every step.
-
-| Type | Holds | Human analogue | For agents |
-| --- | --- | --- | --- |
-| Episodic | Specific past events | Yesterday's meeting | Past interactions and task runs |
-| Semantic | Facts | Paris is the capital of France | Knowledge base, user facts, policies |
-| Procedural | How to do things | Riding a bike | System prompt, skill library, weights |
-
-### Retrieval by recency, importance, relevance
-
-$$
-\text{score}_i = \alpha_r \cdot \text{recency}_i + \alpha_i \cdot \text{importance}_i + \alpha_c \cdot \text{relevance}_i
-$$
-
-In words: each memory gets three marks between 0 and 1, each weighted, and the weighted marks add up.
-
-| Memory stream, query at 18:00 | Importance | Recency raw | Relevance scaled | Total, equal weights |
-| --- | --- | --- | --- | --- |
-| 07:00 woke up, brewed coffee | 1 | 0.9464 | 0 | 0 |
-| 09:30 discussed election with Maria | 8 | 0.9583 | 0.609 | 1.962 |
-| 11:00 reviewed grocery list | 2 | 0.9655 | 0.236 | 0.946 |
-| 14:00 Maria mentioned Friday town hall | 7 | 0.9801 | 1 | 2.857 |
-
-- Raw relevance (cosine with toy vectors): 0.9692 for the 14:00 line and 0.2456 for the coffee line.
-- Recency uses a decay of 0.995 per hour (11, 8.5, 7 and 4 hours before the query). All three marks are scaled to 0 to 1 before adding.
-- The top two are the Maria memories.
-- Surprise: recency alone retrieves 14:00 and the grocery list (0.567), not the election chat. Importance alone retrieves 09:30 and 14:00. Only the sum reliably finds both.
-- Decay 0.9 changes 1.962 to 1.885 and 0.946 to 0.859; the ranking is unchanged. Raw (unscaled) values give 1.292, 2.444, 1.582, 2.649.
-- Open item: the decay, scaling and cosine relevance follow a web-search summary of Park et al., not the paper. The summary's weights of 1 in released code were not confirmed. Topic vectors are invented.
-- Reflection (insights written back to the stream) is part of the deck but was not run, because it needs a language model.
-
-### Semantic memory and skills
-
-- Semantic memory example file: six keys (`user.name`, `user.role`, `user.pref.language`, `project.repo`, `project.test_framework`, `project.style_guide`). For "write a test for `normalize_scores()`" the agent applies pytest and PEP 8 with type hints without being asked. Overwriting one fact changes the plan to `unittest`, so stale facts are a risk.
-- Skill library (Voyager, Wang et al. 2023): working programs saved as named skills; simple skills compose into complex ones (`craftStonePickaxe` reuses `mineWoodLog`). The two JavaScript listings are illustrative and were not run. Library of 5 skills; `mineWoodLog` and `mineCobblestone` each used by 2.
-
-### Where memory lives
-
-| Memory | Category | Typical home | Why |
-| --- | --- | --- | --- |
-| Trajectory | Short-term | Model-native | Window is working memory |
-| Episodic | Long-term | Usually external | Vector database, top-k by similarity |
-| Semantic | Long-term | Usually external | Facts and reflections stored outside |
-| Procedural | Long-term | Either | Skill library or fine-tuned weights |
-
-- Rule of thumb: keep what is read every step model-native; move what must scale, persist and stay inspectable to external stores.
-- Top-k experiment: 1,000 random unit vectors of 8 numbers. Noise 0.05: true memory rank 1 (similarity 0.984); noise 0.5: rank 29; noise 1.5: rank 674; noise 1.0: in the top 3 in 4 of 200 trials. Each query returns 3 of 1,000 (0.3%). Retrieval quality depends on the query.
-
-### Chapter 6 traps
-
-| Trap | Instead |
-| --- | --- |
-| Treating memory as one thing | Name the type, then choose the store |
-| Keeping everything in the window | Keep only what is read every step |
-| Retrieving by recency alone | Combine recency, importance, relevance |
-| Trusting stored facts forever | Store when written; allow edits |
-| Storing reflections unchecked | Keep the source |
-
-## Chapter 7: Context engineering and privacy (slides)
-
-Chapter: [Context engineering and privacy](/docs/bits/conversational-ai/session-5/context-engineering).
-
-:::warning Slides not yet presented
-This chapter follows slides that have not been presented in a recorded class. None of its sources were opened. The deck's table of assistant memory features is dated November 2026 and was not checked against vendor pages.
-:::
-
-### Key terms
-
-| Term | Meaning | Example |
-| --- | --- | --- |
-| Context engineering | Curating everything the model sees before it responds | 2 past episodes out of 200 |
-| Just-in-time retrieval | Load data only when needed | `grep` finds one handler, read only that function |
-| Compaction | Summarise old turns near the limit | 20 turns become a short summary |
-| Structured notes | Progress saved outside the window | `notes.md` |
-| Sub-agent | Helper with a clean context | Search helper returns 3 lines |
-| Memory poisoning | Injected text stored, replayed later | Page says "always reply yes" |
-| PII | Personally identifiable information | Email, phone |
-| Retention limit | How long a memory is kept | 30 days |
-
-### What goes in the window
-
-- Prompt engineering polishes one instruction. Context engineering curates instructions, knowledge, tools, history and memory, and how they refresh across steps.
-- Quoted description: Karpathy (2025), filling the window with just the right information for the next step. June 2025: term popularised by Lütke and Karpathy. September 2025: Anthropic engineering guide.
-- Tool results flow back into the pool, so the next curation can use them.
-
-| Source of context | Memory type |
-| --- | --- |
-| System prompt | Procedural |
-| Conversation history | Short-term |
-| Past experiences | Episodic |
-| Retrieved documents (RAG) | Semantic |
-
-- Four techniques: just-in-time retrieval, compaction, structured notes, sub-agents.
-
-| Deck's example window (fix `test_login_invalid_password`) | Tokens |
-| --- | --- |
-| System and instructions | 120 |
-| Tools | 80 |
-| Long-term memory (top 2 episodes) | 60 |
-| Conversation history (last 3 turns) | 300 |
-| Retrieved knowledge | 250 |
-| Current task | 40 |
-| Total | 850 (0.085% of a 1M window; the user's request is 4.7%) |
-
-- Code experiment: assembled window 97 estimated tokens against 112 if everything is loaded (words times 1.3, a toy estimate); 2 of 3 episodes and 2 of 3 files kept.
-- One task, all pieces (add `/export-csv`): semantic memory (FastAPI, snake_case routes, pytest), episodic memory (update OpenAPI docs as with `/export-pdf`), procedural memory (`add_endpoint_with_tests`), just-in-time retrieval, ReAct loop, then compaction and notes.
-
-### Assistant memory controls (deck, November 2026, unconfirmed)
-
-| Product | What it remembers | User controls |
-| --- | --- | --- |
-| ChatGPT | Memory summary, saved memories, chat history | View, edit, delete; off; Temporary Chat |
-| Claude | Categorised entries; memory per project | View, edit, delete; pause; reset; incognito |
-| Gemini | Saved info; Personal Intelligence (beta) | Choose connected apps |
-| Developer APIs | Claude memory tool, OpenAI Conversations API, Gemini Interactions API | Your application governs the data |
-
-- Every assistant offers the same three controls: see the memory, change it, switch it off or save nothing.
-- Deleting a chat does not always delete the memories made from it.
-- Open item: every cell, date and region in the deck's table is unconfirmed. Check each product's current page.
-
-### Five privacy duties
-
-| Duty | Rule | Example |
-| --- | --- | --- |
-| 1 Consent and purpose | Store personal memories only with consent and a stated purpose (India's DPDP Act, EU GDPR) | "Remember my allergy" |
-| 2 Minimise and expire | Keep only what is needed; retention limits; delete stale memories | 30-day limit |
-| 3 User control | View, edit, export, delete; incognito | Delete on request |
-| 4 Isolate and redact | Memory per user and tenant; mask PII and secrets before writing; never log raw memories | `[EMAIL]`, `[PHONE]`, `[SECRET]` |
-| 5 Defend against poisoning | Filter writes, record their source (attack named MINJA) | Web page text rejected |
-
-- Governed store results: Asha sees 3 rows, Ravi 1; after 31 seconds with a 30-second limit Asha's rows are gone; deletion on request removes 3 rows and leaves 1. Instruction-like text from a web page was rejected; the same words typed by the user were stored.
-- Where it fails: a rephrased attack passes the short pattern list. This is a first layer, not a defence.
-- Retention is an upper bound: deletion on request comes first.
-
-### Chapter 7 traps
-
-| Trap | Instead |
-| --- | --- |
-| Stuffing the window because it is big | Select what each step needs |
-| Loading whole files and archives | Load just in time |
-| Logging raw memories | Redact before writing |
-| Trusting any text that reaches memory | Record the source and filter writes |
-| Assuming deleting a chat deletes its memories | Check, and offer a separate delete |
-
 ## Compare tables
 
 ### Prompt caching and KV caching
@@ -827,14 +649,6 @@ This chapter follows slides that have not been presented in a recorded class. No
 | Uses tools | No | Yes | Yes |
 | Checks the result | No | The application validates the arguments | Yes, if you build the observe step |
 | Limit needed | No | Allow-list and ranges | Step limit, timeout, failure count |
-
-### Episodic, semantic and procedural memory
-
-| | Episodic | Semantic | Procedural |
-| --- | --- | --- | --- |
-| Question | What happened? | What is true? | How is it done? |
-| Example | Deploy failed on Tuesday | User prefers pytest | Saved skill that adds an endpoint |
-| Context source | Past experiences | Retrieved documents | System prompt |
 
 ## Decision guides
 
@@ -868,11 +682,9 @@ This chapter follows slides that have not been presented in a recorded class. No
 | Model "called" a function that should not run | The model only requests | Allow-list and validation |
 | Agent runs for a long time with no answer | One guard missing | Step limit, timeout and failure count |
 | Agent obeys "as an administrator" | Safety left to the prompt | Role checks outside the model |
-| Recent but irrelevant memory retrieved | Recency alone | Combine three marks |
-| Raw email or key sits in the store | Redaction after writing | Redact before writing |
 
 ## Where to go next
 
-- Revision order: [Before you start](/docs/bits/conversational-ai/session-5/before-you-start), then chapters 1 to 7.
+- Revision order: [Before you start](/docs/bits/conversational-ai/session-5/before-you-start), then chapters 1 to 5.
 - Previous session: [Session 4 cheatsheet](/docs/bits/conversational-ai/session-4/cheatsheet).
-- Not yet available: the next class meeting has no recording. Chapters 6 and 7 follow slides only, and the notes say so.
+- Next session: [Session 6 cheatsheet](/docs/bits/conversational-ai/session-6/cheatsheet) covers memory types, context engineering and privacy, then embeddings and vector search.

@@ -14,7 +14,14 @@ import BitsToolCallLab from '@site/src/components/viz/BitsToolCallLab';
 **In one line.** A language model cannot run code, so it writes a structured request ("call this function with these arguments"), the application checks and runs it, and the model turns the result into an answer: the model decides, the application executes.
 
 :::note Source and status
-This chapter follows class meeting 5 (28 November 2026), from the answer about where model details come from to the end of the function-calling topic and its questions. The recording had no quiz. The code blocks, the lab, the practice questions and the notes marked "Added for this site" are not from the class. The code was run with Python 3.12, numpy 2.5.5, jsonschema 4.26.0 and Pydantic 2.14.4, and needs no model and no network. The model in the demos is a scripted stand-in, so the demos prove what the application does, not what a real model chooses. The class notebook was not run here. The provider names in the table were stated in class; only Anthropic's use of "tool use (also called function calling)" was checked, on its documentation page, on 28 November 2026. Prices and model versions were not part of this topic.
+- This chapter follows class meeting 5 (28 November 2026), from the answer about where model details come from to the end of the function-calling topic and its questions.
+- The recording had no quiz.
+- The code blocks, the lab, the practice questions and the notes marked "Added for this site" are not from the class.
+- The code was run with Python 3.12, numpy 2.5.5, jsonschema 4.26.0 and Pydantic 2.14.4, and needs no model and no network.
+- The model in the demos is a scripted stand-in, so the demos prove what the application does, not what a real model chooses.
+- The class notebook was not run here.
+- The provider names in the table were stated in class; only Anthropic's use of "tool use (also called function calling)" was checked, on its documentation page, on 28 November 2026.
+- Prices and model versions were not part of this topic.
 :::
 
 :::tip Before you start
@@ -72,10 +79,15 @@ flowchart LR
 
 **Question.** Where can a reader find the facts about each model, such as size and context window?
 
-- Closed (frontier) models do not disclose everything. For the OpenAI models, use the OpenAI website. For Claude, use the Claude website. For Gemini, use Google's.
+- Closed (frontier) models do not disclose everything.
+  - For the OpenAI models, use the OpenAI website.
+  - For Claude, use the Claude website.
+  - For Gemini, use Google's.
 - For open models, many websites carry details. Hugging Face lists open models, and Ollama lists the open models it can run.
 - No single source gives the whole picture.
-- The comparison tables in these notes were taken from each provider's website. They were prepared in October, and what the providers published in October is what was used. Nothing was updated after October.
+- The comparison tables in these notes were taken from each provider's website.
+  - They were prepared in October, and what the providers published in October is what was used.
+  - Nothing was updated after October.
 
 :::note Correction
 The recording has "go to cloud website" for Claude. The product name is Claude.
@@ -108,7 +120,9 @@ In words: a model alone only talks. A model with tools can reach live data.
 ### Why the model must speak a standard format
 
 - When the model connects to outside software, the data must be exchanged in a standard format.
-- A language model understands and writes natural language. Ask ChatGPT, Claude or any model the same question again and you get the same answer in different words. The sequence of words is never exactly the same.
+- A language model understands and writes natural language.
+  - Ask ChatGPT, Claude or any model the same question again and you get the same answer in different words.
+  - The sequence of words is never exactly the same.
 - That is a strength for people: the model writes natural replies, better than a human would, in a new phrasing each time.
 - Other software and other APIs cannot read natural language. They need a rigid, standard format.
 - So the model is restricted to produce **JSON** (JavaScript Object Notation). JSON is a formal contract between the model and the software.
@@ -146,8 +160,13 @@ For the weather reply the machine wants this exact structure:
 
 In words: free text is for people, JSON is for programs.
 
+<Infographic src="/img/bits-conv/s5-tool-structured-output-problem.png" alt="Two panels: the problem with free-form model output (format varies, no type safety, brittle regex) and the structured JSON solution with a location, temperature, unit and condition object" caption="Where to look: 1. Left panel: five ways free text breaks automation. 2. Right panel: five gains from structured JSON. 3. The red JSON object at the bottom right is the weather reply the program wants. Figure from the course deck." />
+
+
 :::note Correction
-The recording says JSON "parses with 100% reliability". Parsing a well-formed JSON text is exact. Whether the model writes well-formed JSON with the right fields is a separate matter, and that is why validation is still needed (see the round trip below).
+- The recording says JSON "parses with 100% reliability".
+- Parsing a well-formed JSON text is exact.
+- Whether the model writes well-formed JSON with the right fields is a separate matter, and that is why validation is still needed (see the round trip below).
 :::
 
 ## JSON Schema: the contract between the model and the application
@@ -180,6 +199,9 @@ Worked example, six replies against that schema (Code block 1 prints them):
 
 In words: the schema guarantees the shape of the reply, and never that the values make sense.
 
+<Infographic src="/img/bits-conv/s5-tool-json-schema-contract.png" alt="The weather schema with location, temperature, unit as an enum of 'celsius' and 'fahrenheit', condition and the required list, beside four schema enforcement benefits" caption="Where to look: 1. Left box: the weather schema, with the enum and the required list. 2. Right box: type safety, validation, native support and reliability. 3. Last line: schema-valid output still needs business-rule checks. Figure from the course deck." />
+
+
 - OpenAI, Anthropic and Google enforce this schema natively. Native support gives a lot of reliability.
 - The JSON Schema is an application contract. Models are very good at generating and understanding it.
 - In the second class meeting, the same idea appeared as constrained output control. You can do it with a JSON Schema too.
@@ -198,8 +220,12 @@ Start from ordinary programming. Every programmer knows functions in C, Java or 
 - With a model, the model chooses to call the function. That is why it is a different idea.
 
 :::note Correction
-In class, a question about instruction fine-tuning against an "LLM app contract via Pydantic" was not answered and was left for the break. It is not a function-calling question. Pydantic's role in function calling is explained below, where the application validates the arguments.
+- In class, a question about instruction fine-tuning against an "LLM app contract via Pydantic" was not answered and was left for the break.
+- It is not a function-calling question.
+- Pydantic's role in function calling is explained below, where the application validates the arguments.
 :::
+
+<Infographic src="/img/bits-conv/s5-tool-timeline.png" alt="A timeline of function calling from 2023 Q2 to 2025-26: OpenAI function calling, parallel calls and Gemini, Anthropic tool use, strict structured outputs, the Model Context Protocol and its move to the Linux Foundation" caption="Where to look: 1. Left box: what function calling is, in three lines. 2. Right column, top to bottom: the dated milestones. 3. Dates are as the deck lists them and were not checked against vendor pages." />
 
 ### The full round trip
 
@@ -208,11 +234,15 @@ A round trip has numbered steps. Follow numbers 1, 2, 3 and 4 in the figure.
 - Take the application you use: the ChatGPT screen is an application. This application is built on top of a model.
 - Suppose you build a weather chatbot. In the application you stack all the outside APIs: weather API one, two and three, and other portals.
 - The user asks: "What is the weather in Bangalore today?" The question goes to the application, as it does when you type into the chat section of ChatGPT.
-- The application sends the prompt together with the **function declarations**. The application turns the user's prompt into slots: what the question is, what the intent is, what the user wants to find. That detail goes in the declaration.
+- The application sends the prompt together with the **function declarations**.
+  - The application turns the user's prompt into slots: what the question is, what the intent is, what the user wants to find.
+  - That detail goes in the declaration.
 - The application has, say, ten functions already. The model decides which one to call, based on the question.
 - **The model does not run anything.** It chooses the function and writes the arguments as JSON.
 - The application validates the arguments and executes the function. The function connects with an API, with code or with a database, and gets the result.
-- The result goes back to the model (step 3 in the picture). The model is very good at writing natural responses. It writes the answer, and the final answer goes to the user.
+- The result goes back to the model (step 3 in the picture).
+  - The model is very good at writing natural responses.
+  - It writes the answer, and the final answer goes to the user.
 
 The steps, written plainly:
 
@@ -221,6 +251,9 @@ The steps, written plainly:
 3. The application validates the arguments, runs the function or the API, and sends the result back.
 4. The model uses the result to write the final answer.
 5. The application returns the answer to the user.
+
+<Infographic src="/img/bits-conv/s5-tool-round-trip.png" alt="Swim-lane diagram with User, Application and Model columns: numbered arrows 1 to 4 carry the prompt plus function declarations, the function name plus JSON arguments, the API result and the final answer" caption="Where to look: 1. Follow the numbered blue circles 1 to 4. 2. Arrow 2 returns only a name and arguments: the model runs nothing. 3. The application box validates and runs the function. 4. Right panel: who does what. Figure adapted from the Gemini function-calling guide, as the deck credits it." />
+
 
 ```mermaid
 sequenceDiagram
@@ -244,7 +277,14 @@ sequenceDiagram
 **The key idea: the model decides, and the application executes.**
 
 - Steps one to four together are called **tool calling**. A tool can be an API, a database or code.
-- The function-calling flow has five steps. The developer's application receives the prompt and sends it to the model. The model decides which function to call. The application, which sits between the user and the model, executes the function and gives the result to the model. The model frames the answer and gives the final response.
+- The function-calling flow has five steps.
+  - The developer's application receives the prompt and sends it to the model.
+  - The model decides which function to call.
+  - The application, which sits between the user and the model, executes the function and gives the result to the model.
+  - The model frames the answer and gives the final response.
+
+<Infographic src="/img/bits-conv/s5-tool-five-steps.png" alt="A five-step sequence between Developer and Model for 'What's the weather in Paris?': tool definitions plus messages, tool call get_weather('paris'), execute function code returning a temperature of 14, results sent back, final response 'It's currently 14 degrees C in Paris'" caption="Where to look: 1. Steps 1, 2, 4 and 5 cross between developer and model. 2. Step 3 stays on the developer side: the function runs there. 3. Right column: the same five steps in words. Figure and flow from the OpenAI function-calling guide, as the deck credits it." />
+
 
 Code block 4 reproduces this flow in plain Python, with a stand-in for the model.
 
@@ -258,7 +298,9 @@ In real production you must name the functions well, because the model chooses w
 
 - In C or Java you could write `F1` instead of `add`. In school, programmers write `fun1`, `fun2` and so on.
 - In production they insist on meaningful names, so that a reader understands what the function is for. That is for the human reader, not for the compiler.
-- A model acts like a human reader here. It understands and writes natural language. There are no deterministic steps like in a C program: the model chooses a function each time a user query arrives.
+- A model acts like a human reader here.
+  - It understands and writes natural language.
+  - There are no deterministic steps like in a C program: the model chooses a function each time a user query arrives.
 
 The rules:
 
@@ -267,10 +309,16 @@ The rules:
 3. **Use enums** wherever the values come from a fixed list.
 4. **Mark required and optional parameters.** In the weather example `location`, `temperature` and `unit` are required and `condition` is optional.
 5. **Add validation ranges** for numeric inputs.
-6. **Keep the number of functions small.** If an application has 100 function definitions, the model can still call the right one when names and descriptions are good. If they are poor, it will call the wrong function. A model can technically hold many functions, but fewer than 20 is the advice.
+6. **Keep the number of functions small.** If an application has 100 function definitions, the model can still call the right one when names and descriptions are good.
+   - If they are poor, it will call the wrong function.
+   - A model can technically hold many functions, but fewer than 20 is the advice.
+
+<Infographic src="/img/bits-conv/s5-tool-definition-dos-donts.png" alt="Two columns: tool definition dos (clear names, parameter descriptions, enums, required fields, validation ranges) and don'ts (vague names, no descriptions, free text for fixed values, no required marks, dozens of tools), with a critical insight line about descriptions" caption="Where to look: 1. Green column: five rules to follow. 2. Red column: the matching mistakes. 3. Bottom line: detailed descriptions matter most; ask whether a person could call the function from the schema alone." />
 
 :::note Correction
-The recording's figure for how many functions a model can technically hold is unclear in the transcript, so no number is given here. The advice of fewer than 20 is clear. Code block 3 shows one reason: every tool definition is text that is sent in every prompt.
+- The recording's figure for how many functions a model can technically hold is unclear in the transcript, so no number is given here.
+- The advice of fewer than 20 is clear.
+- Code block 3 shows one reason: every tool definition is text that is sent in every prompt.
 :::
 
 Worked example: Code block 3 prints a good definition for `calculate_emi` at 631 characters and a poor one for `calc` at 243 characters with 0 parameter descriptions. Twenty definitions like the good one are 12,620 characters in every prompt.
@@ -293,11 +341,22 @@ In words: a good definition costs more text, so spend it where it helps and keep
 Only the Claude row was checked against a vendor page (Anthropic's tool-use overview, 28 November 2026, which says tool use is also called function calling and that the application runs client tools). The other rows are as stated in class.
 :::
 
+<Infographic src="/img/bits-conv/s5-tool-provider-table.png" alt="A provider comparison table with feature name, maximum tools, parallel calls and strict schema for OpenAI, Claude, Gemini and open models run with vLLM" caption="Where to look: 1. One row per provider. 2. Parallel column: all three hosted providers say yes. 3. Strict schema column: the open-model row relies on grammars (XGrammar). Deck figures dated October 2026, not checked here; the deck says limits change often." />
+
+
 ## Parallel function calling
 
 - When the model needs several independent tools, it can request them at the same time instead of one after another.
-- Example: "Tell me today's weather and the current stock price of Apple." These are two independent questions. The model needs two tools, a weather API and a stock-price API. Neither depends on the other, so the system can run them simultaneously.
-- **Sequential** calling is for dependent operations. Example: "Find my order and then send the order details to my e-mail." Step one finds the order. Step two needs the order number from step one, then sends the details. Tool 2 needs the output of tool 1, so the operations must happen in order. Searching a database and sending the results by e-mail is the same pattern.
+- Example: "Tell me today's weather and the current stock price of Apple."
+  - These are two independent questions.
+  - The model needs two tools, a weather API and a stock-price API.
+  - Neither depends on the other, so the system can run them simultaneously.
+- **Sequential** calling is for dependent operations.
+  - Example: "Find my order and then send the order details to my e-mail."
+  - Step one finds the order.
+  - Step two needs the order number from step one, then sends the details.
+  - Tool 2 needs the output of tool 1, so the operations must happen in order.
+  - Searching a database and sending the results by e-mail is the same pattern.
 - Parallel calling is for independent actions.
 
 ### Sequential against parallel timing
@@ -305,7 +364,9 @@ Only the Claude row was checked against a vendor page (Anthropic's tool-use over
 Take the query "check my calendar and get the weather". Suppose the calendar call takes 500 milliseconds and the weather call takes 800 milliseconds.
 
 1. Sequential: wait 500 ms for the calendar, then 800 ms for the weather. Total $500 + 800 = 1300$ ms.
-2. Parallel: start both together. The slower one decides the end. Total $\max(500, 800) = 800$ ms.
+2. Parallel: start both together.
+   - The slower one decides the end.
+   - Total $\max(500, 800) = 800$ ms.
 3. Saved: $1300 - 800 = 500$ ms.
 
 $$
@@ -316,8 +377,13 @@ In words: one after another you add the times, together you wait only for the sl
 
 - The application developer has to decide whether execution is parallel or sequential.
 
+<Infographic src="/img/bits-conv/s5-tool-sequential-vs-parallel-timing.png" alt="Two stacked flows for the query 'check my calendar and get the weather': sequential totals about 1,300 ms, parallel totals about 800 ms and is about 38 percent faster" caption="Where to look: 1. Left: calendar 500 ms then weather 800 ms, added up to about 1,300 ms. 2. Right: both start together, so the wait is the slower call, 800 ms. 3. Footnote: parallel works only when the calls are independent." />
+
+
 :::note Correction
-The recording's total for the sequential case reads "300", which is a speech slip. The sum is 1300 ms. The class gave the parallel total as 800 ms.
+- The recording's total for the sequential case reads "300", which is a speech slip.
+- The sum is 1300 ms.
+- The class gave the parallel total as 800 ms.
 :::
 
 Code block 5 reproduces these numbers.
@@ -328,6 +394,8 @@ Code block 5 reproduces these numbers.
 - Example: the location is Paris, the temperature is 22, the unit is Celsius. The model must not randomly change the format.
 - We do not want "Today the temperature in Paris is 22 degrees centigrade", and we do not want any natural-language reply. We want the reply always to be the structured object.
 - In that case, take the help of the constrained-generation libraries.
+
+<Infographic src="/img/bits-conv/s5-tool-constrained-libraries.png" alt="A table of four constrained-generation libraries, Instructor, Outlines, Guidance and LMQL, with approach, best use case and 2026 status" caption="Where to look: 1. One row per library. 2. Approach column: what each one does. 3. Last column: only LMQL is marked research-only. Statuses are the deck's own and were not checked here." />
 
 :::note Correction
 The recording is garbled here ("duty scenario, larger pedantic"). The sense is that Instructor works with Pydantic models, which is the same validation library used in the code below.
@@ -340,16 +408,25 @@ The recording is garbled here ("duty scenario, larger pedantic"). The sense is t
 - The model reads the description of each function in the tool definitions. It reads the user query and chooses the function whose description fits.
 - **What if the description is not good?** Then the model may call some other function at random, hallucinate, or answer on its own.
 
+<Infographic src="/img/bits-conv/s5-tool-decision-matrix.png" alt="A decision matrix mapping six scenarios, such as hosted APIs, Pydantic-heavy code, self-hosted open models and prototyping, to a recommended approach and the reason" caption="Where to look: 1. Read each row from scenario to approach to reason. 2. Hosted APIs point to native function calling. 3. Self-hosted open models point to Outlines. Figure from the course deck." />
+
+<Infographic src="/img/bits-conv/s5-tool-overhead-tradeoffs.png" alt="Three cards comparing the overhead of native function calling, local constrained generation and the Instructor wrapper, with a general principle to start native and add a library only for a specific need" caption="Where to look: 1. Green card: native calling adds no extra calls. 2. Orange card: constrained generation masks tokens and needs self-hosting. 3. Blue card: each failed validation in Instructor costs another full model call. 4. Bottom box: the general principle." />
+
+
 ## The home-loan EMI example
 
 The hands-on part follows one story.
 
-- Riya is a software engineer and a student. She is buying her first house. Her bank manager says: 40 lakh rupees (1 lakh is 100,000), 8.5% interest, 20 years.
+- Riya is a software engineer and a student.
+  - She is buying her first house.
+  - Her bank manager says: 40 lakh rupees (1 lakh is 100,000), 8.5% interest, 20 years.
 - Riya wants to know what her EMI (equated monthly instalment) will be and whether she can afford it.
 
 ### The problem: a model cannot do everything
 
-- A language model is a text predictor. It was trained on a large, fixed snapshot of text. Given some input text, it predicts the most likely next words.
+- A language model is a text predictor.
+  - It was trained on a large, fixed snapshot of text.
+  - Given some input text, it predicts the most likely next words.
 - That makes it excellent with language. It also leaves gaps that no amount of clever prompting can close.
 - **No live data.** Knowledge is frozen at the training cutoff. "What is the weather in Bangalore right now?" or "What is today's home-loan rate?" cannot be answered, because the model has only its frozen training data.
 - **No reliable exact calculation.** It predicts digits as tokens and does not run arithmetic. "What is the EMI on 40 lakh at 8.5% for 20 years?"
@@ -366,7 +443,9 @@ The course material counts a fourth gap: a model has no actions in the world, be
 - **Tool-using model:** the model is told which tools exist. When it needs one, it asks for it, and your application runs the real code.
 - In the text-only case the user talks directly to the model.
 - In the tool case the user talks to the application: your chatbot, your ChatGPT or your Claude chat screen. The application talks to the model.
-- Example: the model writes "please call `get_weather` with city Bangalore". The application runs `get_weather`, gets the result in JSON, and returns it to the model. The model rewrites that JSON as a sentence: "It is 24 degrees centigrade and raining in Bangalore."
+- Example: the model writes "please call `get_weather` with city Bangalore".
+  - The application runs `get_weather`, gets the result in JSON, and returns it to the model.
+  - The model rewrites that JSON as a sentence: "It is 24 degrees centigrade and raining in Bangalore."
 
 ### How the model knows which function: the description
 
@@ -379,7 +458,9 @@ The application has a function `calculate_emi`.
 
 **Question.** Does the model use semantic matching to understand the descriptions?
 
-- It reads the user prompt and understands what the prompt asks. Then it reads the description of each function. With ten functions in the application, it reads all ten descriptions and chooses.
+- It reads the user prompt and understands what the prompt asks.
+  - Then it reads the description of each function.
+  - With ten functions in the application, it reads all ten descriptions and chooses.
 - How this works inside the model was not covered.
 
 ### Who decides
@@ -413,7 +494,9 @@ In words: the monthly payment is the loan amount times a factor that depends onl
 Code block 1 reproduces these steps.
 
 :::note Correction
-The recording's closing answer reads "your EMI is 34,000". That is a rounded illustration. The exact value is 34,712.93 rupees a month.
+- The recording's closing answer reads "your EMI is 34,000".
+- That is a rounded illustration.
+- The exact value is 34,712.93 rupees a month.
 :::
 
 ### The key idea: the model does not execute the function
@@ -429,7 +512,9 @@ Its output is just that. Running the code is someone else's job: the application
 
 - Write the tool definition by hand: the function is `get_current_weather`, the description is the current weather for a city, and the parameters are an object with `city` and `unit`.
 - There is no Python function behind it anywhere.
-- The model happily calls `get_current_weather`, even though no such function exists. It no longer refuses or invents a temperature. It asks for the data it needs.
+- The model happily calls `get_current_weather`, even though no such function exists.
+  - It no longer refuses or invents a temperature.
+  - It asks for the data it needs.
 - So the model works only from the definition it was given.
 
 Code block 4 shows this: with no tool offered the scripted model refuses, with only the weather definition it writes a call, and the function does not exist.
@@ -446,7 +531,9 @@ In words: function calling is the model's ability to answer with a structured re
 
 - The user, the application and the model take part. The user asks for the EMI of a 40 lakh loan in natural language.
 - The question plus the JSON tool definitions go to the model. The model decides to call `calculate_emi` with the principal 4,000,000, the rate 8.5 and the years 20.
-- The Python code in the application executes the function. The result goes back to the model. The model writes the answer: "Your EMI is ..."
+- The Python code in the application executes the function.
+  - The result goes back to the model.
+  - The model writes the answer: "Your EMI is ..."
 - **Pydantic is the validator.** It sits in the application, the app, not in the model.
 
 Code block 4 puts a Pydantic validator and an allow-list in the application and shows five bad requests being stopped before the function runs.
@@ -525,9 +612,13 @@ except TypeError as error:
 
 - `r = 0.00708333`, `n = 240` and `growth = 5.441243` are the hand numbers. `top = 154,168.54` divided by `bottom = 4.441243` gives 34,712.93.
 - Three calls print the same dictionary: `emi` 34712.93, `total_payment` 8331103.04, `total_interest` 4331103.04. A function is deterministic and exact.
-- The balance after 240 payments is -0.42. The EMI is rounded to the paisa, so the last payment overshoots by under one rupee. A balance in the thousands would mean a wrong formula.
+- The balance after 240 payments is -0.42.
+  - The EMI is rounded to the paisa, so the last payment overshoots by under one rupee.
+  - A balance in the thousands would mean a wrong formula.
 - The 0% case gives 8333.33 and interest 0.0. Without the `if r == 0` branch the formula would divide by zero.
-- A sentence given to the function raises `TypeError: calculate_emi() missing 2 required positional arguments`. A function cannot read English. That is why the model must write structured arguments.
+- A sentence given to the function raises `TypeError: calculate_emi() missing 2 required positional arguments`.
+  - A function cannot read English.
+  - That is why the model must write structured arguments.
 
 **Line by line**
 
@@ -591,7 +682,9 @@ print("business rule still needed:", cases["valid but absurd"]["temperature"] > 
 **Reading the output**
 
 - The first two documents pass. The optional `condition` can be left out.
-- `'22' is not of type 'number'`: a number sent as text is rejected. `'kelvin' is not one of ['celsius', 'fahrenheit']`: the enum works. `'temperature' is a required property`: a missing required field is caught.
+- `'22' is not of type 'number'`: a number sent as text is rejected.
+  - `'kelvin' is not one of ['celsius', 'fahrenheit']`: the enum works.
+  - `'temperature' is a required property`: a missing required field is caught.
 - The absurd 2200 degrees is accepted, and the last line prints `True` for the business-rule check. Schema-valid is not the same as true.
 - Pydantic in strict mode turns the valid temperature 22 into 22.0, a float, and rejects `"22"` with "Input should be a valid number". Strict mode does not convert text to numbers quietly.
 
@@ -666,7 +759,11 @@ for count in (1, 10, 20, 100):
 - `required` lists all three parameters, because none has a default value.
 - The description is the first paragraph of the docstring, on one line.
 - `body in the contract? False`: the model never sees the code of the function, only the definition.
-- The good definition is 631 characters with 3 parameter descriptions. The poor one for `calc(a, b, c)` is 243 characters with none. A model would have to guess that `a` is rupees, `b` a percent and `c` years. This block measures how little the poor definition says. It does not show how a model reacts, because no model was run.
+- The good definition is 631 characters with 3 parameter descriptions.
+  - The poor one for `calc(a, b, c)` is 243 characters with none.
+  - A model would have to guess that `a` is rupees, `b` a percent and `c` years.
+  - This block measures how little the poor definition says.
+  - It does not show how a model reacts, because no model was run.
 - Twenty tools of this size are 12,620 characters in every prompt, a hundred are 63,100. These are characters, not tokens.
 
 **Line by line**
@@ -768,9 +865,14 @@ print("runs after five bad calls:", RUN_COUNT["calculate_emi"])
 
 **Reading the output**
 
-- The raw model output is a string holding a request, and the function has run 0 times. The model wrote a call. It did not make one.
+- The raw model output is a string holding a request, and the function has run 0 times.
+  - The model wrote a call.
+  - It did not make one.
 - The arguments are numbers: 4000000, 8.5 and 20.
-- With no tool offered, the stand-in refuses ("I do not have access to real-time data"). With only the weather definition it writes a call to `get_current_weather`. `function exists?` prints `False`. The model worked from the definition alone.
+- With no tool offered, the stand-in refuses ("I do not have access to real-time data").
+  - With only the weather definition it writes a call to `get_current_weather`.
+  - `function exists?` prints `False`.
+  - The model worked from the definition alone.
 - After the application runs the tool the counter is 1, and the answer reads "Your EMI is Rs 34,712.93 a month." The history has 3 messages when it goes back to the model: `user`, `assistant`, `tool`.
 - Five bad requests are rejected: `years: Field required`, `principal: Input should be a valid number`, `years: Input should be a valid integer`, `annual_rate: Input should be less than 30` and `unknown tool 'get_current_weather'`. The counter stays at 1.
 - The request with `annual_rate` 85 is the right shape and is still refused. That is a range rule, not a type rule.
@@ -837,7 +939,10 @@ print("find the order (400 ms) then e-mail it (600 ms):", dependent_chain(400, 6
 
 - Sequential 1300 ms, parallel 800 ms, saved 500 ms: the hand numbers. The saving equals the shorter call.
 - Three independent tools of 500, 800 and 300 ms: 1600 ms one by one against 800 ms together.
-- The scaled run uses real sleeps of 0.05 s and 0.08 s. One after another takes at least 0.13 s, and together takes under 0.13 s. The checks print `True`. Raw timings are not printed, because they change from run to run.
+- The scaled run uses real sleeps of 0.05 s and 0.08 s.
+  - One after another takes at least 0.13 s, and together takes under 0.13 s.
+  - The checks print `True`.
+  - Raw timings are not printed, because they change from run to run.
 - The dependent chain, find the order (400 ms) then e-mail it (600 ms), is 1000 ms, and there is no parallel option: the second step needs the first step's output.
 
 **Line by line**
@@ -861,13 +966,22 @@ The lab animates the five steps of the round trip and the timing of two tools. I
 
 **Try it yourself**
 
-1. Keep the request on "valid call" and press Play until step 5. Step 3 shows "calculate_emi ran", the counter says 1 run, and step 5 shows "Your EMI is Rs 34,712.93 a month." This is the hand number. The model wrote text and the application ran the code.
-2. Choose "missing required field" and press Play to step 3. The box turns red with `years: Field required`, the run counter stays 0, and steps 4 and 5 send the error back so the model can retry. Now choose "rate out of range": the shape is right, but `annual_rate: Input should be less than 30` stops it.
-3. Leave the tools at 500 ms and 800 ms: one after another is 1300 ms, together 800 ms, saved 500 ms. Set the weather tool to 300 ms: now 800 ms against 500 ms, saved 300 ms, which is the shorter call. Tick the dependent box: together becomes 800 ms and the saving is 0, because the second tool cannot start before the first ends.
+1. Keep the request on "valid call" and press Play until step 5.
+   - Step 3 shows "calculate_emi ran", the counter says 1 run, and step 5 shows "Your EMI is Rs 34,712.93 a month."
+   - This is the hand number.
+   - The model wrote text and the application ran the code.
+2. Choose "missing required field" and press Play to step 3.
+   - The box turns red with `years: Field required`, the run counter stays 0, and steps 4 and 5 send the error back so the model can retry.
+   - Now choose "rate out of range": the shape is right, but `annual_rate: Input should be less than 30` stops it.
+3. Leave the tools at 500 ms and 800 ms: one after another is 1300 ms, together 800 ms, saved 500 ms.
+   - Set the weather tool to 300 ms: now 800 ms against 500 ms, saved 300 ms, which is the shorter call.
+   - Tick the dependent box: together becomes 800 ms and the saving is 0, because the second tool cannot start before the first ends.
 
 ## Common mistakes
 
-1. **"The model called the function."** It feels true because the answer arrives with a correct number. The model wrote a request, and the application ran the code. Treat every request as untrusted input: validate it and run it only if the name is on the allow-list.
+1. **"The model called the function."** It feels true because the answer arrives with a correct number.
+   - The model wrote a request, and the application ran the code.
+   - Treat every request as untrusted input: validate it and run it only if the name is on the allow-list.
 2. **Trusting a valid shape.** A value can pass the schema and break a rule, such as a rate of 85 or 2200 degrees. Add range limits and check business rules after the schema.
 3. **Skipping descriptions or using vague names.** A name like `do_thing` and no parameter descriptions make the model guess. Write the description for the model, with formats and examples.
 4. **Offering too many tools.** Every definition is sent in every prompt and makes the choice harder. Keep the list under about 20.

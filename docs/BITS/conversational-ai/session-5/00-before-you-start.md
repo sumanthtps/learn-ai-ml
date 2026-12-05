@@ -1,14 +1,14 @@
 ---
 id: bits-conv-s5-prereqs
-title: "Before you start: bytes, quadratic cost, prices, schemas and memory scores"
+title: "Before you start: bytes, quadratic cost, prices, schemas and loops"
 sidebar_label: "0 · Before you start"
 sidebar_position: 0
 slug: /bits/conversational-ai/session-5/before-you-start
-description: "Plain-language background on bytes per number, how cost grows with the square of length, price per million tokens, JSON and function signatures, similarity scores and scaling, ahead of session 5."
+description: "Plain-language background on bytes per number, how cost grows with the square of length, price per million tokens, JSON and function signatures and loops with a stop rule, ahead of session 5."
 tags: [bits, prerequisites]
 ---
 
-**In one line.** This page explains, in simple words, the small ideas that the seven chapters of session 5 take for granted, each with a tiny worked example you can check with a pencil.
+**In one line.** This page explains, in simple words, the small ideas that the five chapters of session 5 take for granted, each with a tiny worked example you can check with a pencil.
 
 :::tip Before you start
 Reading time: about 25 minutes. Sessions 1 to 4 should be done, in particular the context window ([Tokenization and context windows](/docs/bits/conversational-ai/session-2/tokenization-and-context-windows)) and the token budget and memory strategies ([Context, memory and orchestration](/docs/bits/conversational-ai/session-4/context-memory-orchestration)).
@@ -18,7 +18,7 @@ After this page you can:
 - say what happens to the cost of attention when the text gets twice as long;
 - price a call from a price per million tokens;
 - read a JSON object and a function signature with typed parameters;
-- compute a cosine similarity and scale a list of scores to 0 to 1.
+- say why a loop needs a stop rule.
 :::
 
 :::note Added for this site
@@ -35,8 +35,6 @@ flowchart LR
   P["Price per million tokens"] --> C3["Chapter 3<br/>token economics"]
   J["JSON and function signatures"] --> C4["Chapter 4<br/>function calling"]
   L["A loop with a stop rule"] --> C5["Chapter 5<br/>ReAct and production"]
-  S["Cosine and scaling to 0 to 1"] --> C6["Chapter 6<br/>memory types and stores"]
-  P --> C7["Chapter 7<br/>context engineering and privacy"]
 ```
 
 | Prerequisite | One line | Used in |
@@ -47,9 +45,6 @@ flowchart LR
 | Price per million tokens | Cost is tokens divided by a million, times the price | [Chapter 3](/docs/bits/conversational-ai/session-5/token-economics) |
 | JSON and function signatures | A data format, and a named function with typed inputs | [Chapter 4](/docs/bits/conversational-ai/session-5/function-calling) |
 | A loop with a stop rule | Repeat steps, but stop at a limit | [Chapter 5](/docs/bits/conversational-ai/session-5/react-agents) |
-| Cosine similarity | How close two lists of numbers point | [Chapter 6](/docs/bits/conversational-ai/session-5/memory-types) |
-| Scaling to 0 to 1 | Put different scores on one scale before adding | [Chapter 6](/docs/bits/conversational-ai/session-5/memory-types) |
-| Personal data and deletion | Records about a person need rules | [Chapter 7](/docs/bits/conversational-ai/session-5/context-engineering) |
 
 ## Bytes per number
 
@@ -141,7 +136,7 @@ $10 \times 10 = 100$ times.
 
 In words: divide the tokens by a million and multiply by the price, once for input and once for output. A model that writes less can cost less than one that reads less.
 
-**Why session 5 needs it.** [Chapter 3](/docs/bits/conversational-ai/session-5/token-economics) compares models and self-hosting by cost, and [chapter 7](/docs/bits/conversational-ai/session-5/context-engineering) shows why a focused window is cheaper.
+**Why session 5 needs it.** [Chapter 3](/docs/bits/conversational-ai/session-5/token-economics) compares models and self-hosting by cost, and [context engineering in session 6](/docs/bits/conversational-ai/session-6/context-engineering) shows why a focused window is cheaper.
 
 **Check yourself.**
 
@@ -206,78 +201,6 @@ $4 \times 800 = 3{,}200$ tokens.
 
 </details>
 
-## Cosine similarity
-
-**In simple words.** A text can be turned into a list of numbers (a **vector**) so that similar texts have vectors that point in similar directions. **Cosine similarity** measures this: 1 means the same direction, 0 means unrelated.
-
-**A tiny example.** Take $a = [1, 0]$ and $b = [1, 1]$.
-
-1. Dot product: $1 \times 1 + 0 \times 1 = 1$.
-2. Lengths: $|a| = 1$ and $|b| = \sqrt{2} = 1.414$.
-3. Cosine: $1 / (1 \times 1.414) = 0.707$.
-
-$$
-\cos(a, b) = \frac{a \cdot b}{|a|\,|b|}
-$$
-
-In words: multiply matching numbers and add, then divide by the two lengths so that long vectors do not win just by being long.
-
-**Why session 5 needs it.** [Chapter 6](/docs/bits/conversational-ai/session-5/memory-types) finds the memories closest to a query with this measure.
-
-**Check yourself.**
-
-<details>
-<summary><strong>Q.</strong> What is the cosine of $[1, 0]$ and $[0, 1]$?</summary>
-
-The dot product is $0$, so the cosine is 0. The two vectors are at right angles.
-
-</details>
-
-## Scaling scores to 0 to 1
-
-**In simple words.** Scores on different scales cannot be added fairly. **Min-max scaling** maps the smallest value to 0 and the largest to 1, and the rest in between.
-
-**A tiny example.** Four importance scores are 1, 8, 2 and 7.
-
-1. Smallest 1, largest 8, so the range is 7.
-2. Each score becomes $(x - 1) / 7$: 0, 1, 0.143 and 0.857.
-
-In words: subtract the minimum, divide by the range. After scaling, a 0.2 in one score means the same as a 0.2 in another, so a weighted sum is meaningful.
-
-**Why session 5 needs it.** [Chapter 6](/docs/bits/conversational-ai/session-5/memory-types) scales recency, importance and relevance before adding them.
-
-**Check yourself.**
-
-<details>
-<summary><strong>Q.</strong> Scores 2, 5 and 10 are scaled to 0 to 1. What does 5 become?</summary>
-
-$(5 - 2) / (10 - 2) = 0.375$.
-
-</details>
-
-## Personal data and deletion
-
-**In simple words.** **Personal data** is anything that identifies or describes a person: a name, an email address, a habit. A memory that stores it must be allowed by the person, kept only as long as needed and deletable on request.
-
-**A tiny example.**
-
-- A store keeps rows for two users with a 30-day limit.
-- A row written on day 0 is readable on day 29 and gone on day 31.
-- If the user asks for deletion on day 3, the row goes at once.
-
-In words: the limit is a maximum, and the user's request comes first.
-
-**Why session 5 needs it.** [Chapter 7](/docs/bits/conversational-ai/session-5/context-engineering) lists five duties for any agent that stores such records.
-
-**Check yourself.**
-
-<details>
-<summary><strong>Q.</strong> A row is 45 days old and the limit is 30. Should it still be readable?</summary>
-
-No. It is past the limit and should have been deleted.
-
-</details>
-
 ## Quick self-test
 
 <details>
@@ -308,13 +231,6 @@ A missing field or a wrong type would break the program that uses the reply, and
 
 </details>
 
-<details>
-<summary><strong>Q5.</strong> Why scale scores to 0 to 1 before adding them with weights?</summary>
-
-Without scaling, a score that runs from 1 to 10 would drown a score that runs from 0.94 to 0.98, whatever the weights say.
-
-</details>
-
 ## Start here
 
-Begin with [Efficient models and model tiering](/docs/bits/conversational-ai/session-5/efficient-models). The chapters then run in order: [Quantisation and KV cache](/docs/bits/conversational-ai/session-5/quantization-and-kv-cache), [Token economics](/docs/bits/conversational-ai/session-5/token-economics), [Function calling](/docs/bits/conversational-ai/session-5/function-calling), [ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents), [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types) and [Context engineering and privacy](/docs/bits/conversational-ai/session-5/context-engineering).
+Begin with [Efficient models and model tiering](/docs/bits/conversational-ai/session-5/efficient-models). The chapters then run in order: [Quantisation and KV cache](/docs/bits/conversational-ai/session-5/quantization-and-kv-cache), [Token economics](/docs/bits/conversational-ai/session-5/token-economics), [Function calling](/docs/bits/conversational-ai/session-5/function-calling) and [ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents). Memory and context engineering are taught in [session 6](/docs/bits/conversational-ai/session-6/memory-types).

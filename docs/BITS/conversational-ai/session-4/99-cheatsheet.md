@@ -445,7 +445,7 @@ Printed (150 tokens per turn, window of 4, summary near 400, read off the chart)
 - A plan an LLM produces for a task with unknown steps is stored as task state, in the "task state and summary" bucket. A workflow has fixed steps.
 - One LLM or several: a single LLM can do intent classification and entity recognition and store results; with several, an orchestrator sits above them and assigns jobs. Design choice.
 - How a router decides (rules or otherwise) is a design choice, covered in L10.
-- Deferred: tools and function calling ([Function calling and JSON schema](/docs/bits/conversational-ai/session-5/function-calling)), memory (L5, [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types)), vector databases (L6), planning and orchestration (L9, L10).
+- Deferred: tools and function calling ([Function calling and JSON schema](/docs/bits/conversational-ai/session-5/function-calling)), memory (L5, taught in session 6: [Short-term memory and long-term memory](/docs/bits/conversational-ai/session-6/memory-types)), vector databases (L6), planning and orchestration (L9, L10).
 
 ### Chapter 3 traps
 
@@ -885,4 +885,4 @@ The vendors do not publish it. It may be dense or a mixture of experts. It is ce
 ## Where to go next
 
 - Revision order: [Before you start](/docs/bits/conversational-ai/session-4/before-you-start), then the four chapters.
-- Next, in session 5: [Efficient models and model tiering](/docs/bits/conversational-ai/session-5/efficient-models), [Quantisation, KV cache and paged attention](/docs/bits/conversational-ai/session-5/quantization-and-kv-cache), [Token economics and self-hosting](/docs/bits/conversational-ai/session-5/token-economics), [Function calling and JSON schema](/docs/bits/conversational-ai/session-5/function-calling), [ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents) and [Memory types and stores](/docs/bits/conversational-ai/session-5/memory-types). Revision sheet: [Session 5 cheatsheet](/docs/bits/conversational-ai/session-5/cheatsheet).
+- Next, in session 5: [Efficient models and model tiering](/docs/bits/conversational-ai/session-5/efficient-models), [Quantisation, KV cache and paged attention](/docs/bits/conversational-ai/session-5/quantization-and-kv-cache), [Token economics and self-hosting](/docs/bits/conversational-ai/session-5/token-economics), [Function calling and JSON schema](/docs/bits/conversational-ai/session-5/function-calling) and [ReAct and production agents](/docs/bits/conversational-ai/session-5/react-agents). Memory follows in session 6 ([Short-term memory and long-term memory](/docs/bits/conversational-ai/session-6/memory-types)). Revision sheet: [Session 5 cheatsheet](/docs/bits/conversational-ai/session-5/cheatsheet).

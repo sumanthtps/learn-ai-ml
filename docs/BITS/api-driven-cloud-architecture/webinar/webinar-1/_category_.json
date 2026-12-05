@@ -1,0 +1,8 @@
+{
+  "label": "Webinar 1 · REST, gRPC, GraphQL and DataOps",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "description": "REST, gRPC, GraphQL and DataOps"
+  }
+}

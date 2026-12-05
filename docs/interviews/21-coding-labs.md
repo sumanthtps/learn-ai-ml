@@ -4,6 +4,8 @@ sidebar_label: "21 · Coding labs"
 sidebar_position: 21
 ---
 
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
 # Runnable Interview Coding Labs
 
 Implement the mechanisms, break them with adversarial fixtures, then explain the limits of your solution.
@@ -12,7 +14,7 @@ This workbook supports the **400-question topic banks**. These are original refe
 
 ## Download and run
 
-[Download all eight labs and tests](/examples/interviews/interview-labs.zip), or open the <a href="/examples/interviews/README.md">README</a>, [tested requirements](/examples/interviews/requirements.txt) and [test suite](/examples/interviews/test_labs.py).
+[Download all eight labs and tests](/examples/interviews/interview-labs.zip), or open the <a href={useBaseUrl('/examples/interviews/README.md')}>README</a>, [tested requirements](/examples/interviews/requirements.txt) and [test suite](/examples/interviews/test_labs.py).
 
 From the extracted directory:
 

@@ -91,17 +91,10 @@ dependency fix, redeploy with **Use existing Build Cache** unchecked.
 
 #### GitHub Pages
 
-Using SSH:
-
-```
-$ USE_SSH=true npm run deploy
-```
-
-Not using SSH:
-
-```
-$ GIT_USER=<Your GitHub username> npm run deploy
-```
-
-If you are using GitHub pages for hosting, this command is a convenient way to build the website and push to the `gh-pages` branch.
+In the repository’s **Settings → Pages → Build and deployment**, select
+**GitHub Actions** as the publishing source. The **Deploy Docusaurus to GitHub
+Pages** workflow runs `npm ci` and `npm run build` on pushes to `main` and
+publishes `build/`. It uses the origin and base path reported by GitHub Pages.
+To rebuild the current `main` without a new commit, use **Run workflow** on the
+workflow’s Actions page.
 # learn-ai-ml

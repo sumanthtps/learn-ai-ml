@@ -1,3 +1,4 @@
+import useBaseUrl from '@docusaurus/useBaseUrl';
 import {useEffect, useMemo, useState} from 'react';
 
 import styles from './CodeWalkthrough.module.css';
@@ -98,17 +99,21 @@ const GUIDES: Record<Paper, Guide> = {
 
 export default function CodeWalkthrough({paper}: {paper: Paper}) {
   const guide = GUIDES[paper];
+  const sourceUrl = useBaseUrl(`/examples/research-papers/${guide.file}`);
   const [source, setSource] = useState('');
   const [active, setActive] = useState(0);
 
   useEffect(() => {
     let live = true;
-    fetch(`/examples/research-papers/${guide.file}`)
-      .then((response) => response.text())
+    fetch(sourceUrl)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Could not load walkthrough (${response.status})`);
+        return response.text();
+      })
       .then((text) => { if (live) setSource(text); })
       .catch(() => { if (live) setSource('# Open the complete script using the link below.'); });
     return () => { live = false; };
-  }, [guide.file]);
+  }, [sourceUrl]);
 
   const step = guide.steps[active];
   const code = useMemo(() => {
@@ -135,7 +140,7 @@ export default function CodeWalkthrough({paper}: {paper: Paper}) {
       <pre className={styles.code}><code>{code}</code></pre>
       <footer className={styles.footer}>
         <span>Lines {step.start}–{step.end}</span>
-        <a href={`/examples/research-papers/${guide.file}`}>Open complete runnable script</a>
+        <a href={sourceUrl}>Open complete runnable script</a>
       </footer>
     </section>
   );

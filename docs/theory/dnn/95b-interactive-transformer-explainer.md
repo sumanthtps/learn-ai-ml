@@ -9,6 +9,8 @@ tags: [transformer, interactive, visualization, gpt, attention, deep-learning]
 hide_table_of_contents: true
 ---
 
+import useBaseUrl from '@docusaurus/useBaseUrl';
+
 # Interactive transformer explainer
 
 > **TL;DR.** Everything in this curriculum — tokens → embeddings → attention → FFN → logits → next-token — is something you can now *click through* in the explorer below. It's a self-contained offline version of the popular Transformer Explainer (Polo Club @ Georgia Tech), running entirely in your browser. Hover over any cell to inspect its computation. Change the input prompt and watch the entire forward pass re-execute.
@@ -48,7 +50,7 @@ If something in the explorer surprises you, the linked note has the explanation.
 The explorer below is interactive. Click anywhere inside it.
 
 <iframe
-  src="/html/transformer-explainer.html"
+  src={useBaseUrl('/html/transformer-explainer.html')}
   title="Transformer Explainer"
   width="100%"
   height="900"
@@ -57,7 +59,7 @@ The explorer below is interactive. Click anywhere inside it.
   allowFullScreen
 ></iframe>
 
-If the iframe doesn't load (slow connection, blocked by browser policy, etc.), <a href="/html/transformer-explainer.html" target="_blank" rel="noopener noreferrer"><strong>open it in a full tab here →</strong></a>
+If the iframe doesn't load (slow connection, blocked by browser policy, etc.), <a href={useBaseUrl('/html/transformer-explainer.html')} target="_blank" rel="noopener noreferrer"><strong>open it in a full tab here →</strong></a>
 
 ## A guided walkthrough
 

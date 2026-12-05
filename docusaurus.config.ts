@@ -7,6 +7,10 @@ import { groupIntoStages } from "./src/lib/stageSidebar";
 const path = require("path");
 const math = require("remark-math");
 const katex = require("rehype-katex");
+const pagesOrigin = process.env.GITHUB_PAGES_ORIGIN;
+const baseUrl = pagesOrigin
+  ? `${(process.env.GITHUB_PAGES_BASE_PATH ?? "").replace(/\/+$/, "")}/`
+  : "/";
 
 const config: Config = {
   future: {
@@ -29,8 +33,8 @@ const config: Config = {
   tagline: "Learn AI & ML from zero to hero",
   favicon: "img/favicon.svg",
 
-  url: "https://learn-ai-ml.site",
-  baseUrl: "/",
+  url: pagesOrigin || "https://learn-ai-ml.site",
+  baseUrl,
 
   onBrokenLinks: "throw",
   i18n: {
@@ -121,7 +125,7 @@ const config: Config = {
     announcementBar: {
       id: "explore-2026",
       content:
-        '<strong>New:</strong> browse every note in one place — <a href="/explore">open Explore</a>, or press <kbd>?</kbd> for shortcuts.',
+        `<strong>New:</strong> browse every note in one place — <a href="${baseUrl}explore">open Explore</a>, or press <kbd>?</kbd> for shortcuts.`,
       isCloseable: true,
     },
 

@@ -152,3 +152,40 @@ test('missing CLI and cancelled subprocesses produce usable errors', async t => 
   const signal = AbortSignal.timeout(60);
   await assert.rejects(runCLI('claude-cli', options, signal), error => error === signal.reason);
 });
+
+test('pairing gives the token to trusted origins only and reports installed CLIs', async t => {
+  const server = createBridge({
+    token,
+    run: () => assert.fail('must not run a CLI'),
+    detect: async () => ({'codex-cli': true, 'claude-cli': false}),
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const pair = (headers = {}, method = 'GET') => fetch(`${base}/pair`, {
+    method,
+    headers: {Origin: 'http://localhost:3000', 'X-AI-Bridge-Pair': '1', ...headers},
+  });
+
+  const paired = await pair();
+  assert.equal(paired.status, 200);
+  assert.equal(paired.headers.get('Access-Control-Allow-Origin'), 'http://localhost:3000');
+  assert.equal(paired.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(await paired.json(), {token, providers: {'codex-cli': true, 'claude-cli': false}});
+
+  const deployed = await pair({Origin: 'https://learn-ai-ml.site'});
+  assert.equal(deployed.status, 200);
+
+  for (const origin of ['https://untrusted.test', 'https://learn-ai-ml.site.evil.test', '']) {
+    const refused = await pair({Origin: origin});
+    assert.equal(refused.status, 403);
+    assert(!(await refused.text()).includes(token));
+  }
+  assert.equal((await pair({'X-AI-Bridge-Pair': ''})).status, 400);
+  assert.equal((await pair({}, 'POST')).status, 405);
+
+  const preflight = await pair({'Access-Control-Request-Headers': 'x-ai-bridge-pair'}, 'OPTIONS');
+  assert.equal(preflight.status, 204);
+  assert.match(preflight.headers.get('Access-Control-Allow-Headers'), /X-AI-Bridge-Pair/);
+  assert.match(preflight.headers.get('Access-Control-Allow-Methods'), /GET/);
+});

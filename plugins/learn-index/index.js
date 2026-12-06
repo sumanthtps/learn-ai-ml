@@ -5,6 +5,8 @@
  * markdown), so titles, descriptions and permalinks always match what
  * Docusaurus actually routed — including front-matter `slug` overrides.
  */
+const {lessonFacts} = require('./lesson-facts');
+
 function walkStages(versions, permalinkOf) {
   const placement = new Map();
   const stages = [];
@@ -65,7 +67,7 @@ function walkStages(versions, permalinkOf) {
   return { placement, stages };
 }
 
-module.exports = function learnIndexPlugin() {
+module.exports = function learnIndexPlugin({siteDir}) {
   return {
     name: "learn-index",
 
@@ -79,8 +81,9 @@ module.exports = function learnIndexPlugin() {
       const permalinkOf = new Map(allDocs.map((doc) => [doc.id, doc.permalink]));
       const { placement, stages } = walkStages(versions, permalinkOf);
 
-      const docs = allDocs
+      const docs = allDocs.filter((doc) => !doc.unlisted && !doc.draft)
         .map((doc) => ({
+          ...lessonFacts(siteDir, doc),
           id: doc.id,
           title: doc.title,
           description: (doc.description ?? "").slice(0, 180),
@@ -88,8 +91,7 @@ module.exports = function learnIndexPlugin() {
           dir: doc.sourceDirName === "." ? "" : doc.sourceDirName,
           updatedAt: doc.lastUpdatedAt ?? null,
           tags: (doc.tags ?? [])
-            .map((tag) => (typeof tag === "string" ? tag : tag.label))
-            .slice(0, 6),
+            .map((tag) => (typeof tag === "string" ? tag : tag.label)),
           stage: placement.get(doc.id)?.stage ?? null,
           unit: placement.get(doc.id)?.unit ?? null,
           order: placement.get(doc.id)?.order ?? null,

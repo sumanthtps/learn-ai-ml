@@ -24,6 +24,8 @@ import {
   useDoneUnits,
 } from '@site/src/lib/roadmapProgress';
 
+import {normalise, searchWords} from '@site/src/lib/catalogue';
+import {downloadFile} from '@site/src/lib/study';
 import styles from './llm-roadmap.module.css';
 
 const PRIORITIES: Priority[] = ['Must learn', 'High', 'Advanced'];
@@ -31,10 +33,6 @@ const PRIORITIES: Priority[] = ['Must learn', 'High', 'Advanced'];
 /** Every tick-boxable link on a unit, builds first — that is the study order. */
 function linksOf(unit: Unit): Resource[] {
   return [...buildsFor(unit.id), ...unit.resources];
-}
-
-function normalise(value: string) {
-  return value.toLowerCase().normalize('NFKD');
 }
 
 function haystackOf(unit: Unit) {
@@ -278,6 +276,7 @@ export default function LlmRoadmap(): ReactNode {
   const [phase, setPhase] = useState('all');
   const [priority, setPriority] = useState('all');
   const [hideDone, setHideDone] = useState(false);
+  const [kind,setKind] = useState('all');
   const [open, setOpen] = useState<Record<string, boolean>>({});
 
   const decorated = useMemo(
@@ -286,19 +285,20 @@ export default function LlmRoadmap(): ReactNode {
   );
 
   const visible = useMemo(() => {
-    const needle = normalise(query.trim());
+    const words = searchWords(query);
     return decorated
       .filter(({unit, haystack}) => {
         if (phase !== 'all' && unit.phase !== phase) return false;
         if (priority !== 'all' && unit.priority !== priority) return false;
         if (hideDone && doneUnits[unit.id]) return false;
-        return needle === '' || haystack.includes(needle);
+        if (kind !== 'all' && !linksOf(unit).some(link => link.kind === kind)) return false;
+        return words.every(word => haystack.includes(word));
       })
       .map(({unit}) => unit);
-  }, [decorated, query, phase, priority, hideDone, doneUnits]);
+  }, [decorated, query, phase, priority, hideDone, doneUnits, kind]);
 
   const unitsDone = UNITS.filter((unit) => doneUnits[unit.id]).length;
-  const linksDone = Object.keys(doneLinks).length;
+  const linksDone = UNITS.flatMap(linksOf).filter(link => doneLinks[link.id]).length;
   const hoursDone = UNITS.reduce(
     (sum, unit) => sum + (doneUnits[unit.id] ? unit.hours : 0),
     0,
@@ -317,8 +317,8 @@ export default function LlmRoadmap(): ReactNode {
 
   const library = useMemo(() => {
     const byKind = new Map<ResourceKind, {unit: Unit; link: Resource}[]>();
-    UNITS.forEach((unit) => {
-      linksOf(unit).forEach((link) => {
+    visible.forEach((unit) => {
+      linksOf(unit).filter(link => kind === 'all' || link.kind === kind).forEach((link) => {
         const list = byKind.get(link.kind) ?? [];
         list.push({unit, link});
         byKind.set(link.kind, list);
@@ -328,7 +328,7 @@ export default function LlmRoadmap(): ReactNode {
       kind,
       items: byKind.get(kind)!,
     }));
-  }, []);
+  }, [visible,kind]);
 
   return (
     <Layout
@@ -436,6 +436,9 @@ export default function LlmRoadmap(): ReactNode {
                 </option>
               ))}
             </select>
+            <select className={styles.select} aria-label="Resource type" value={kind} onChange={e => setKind(e.target.value)}>
+              <option value="all">All resource types</option>{KIND_ORDER.map(k => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+            </select>
             <label className={styles.toggle}>
               <input
                 type="checkbox"
@@ -444,17 +447,19 @@ export default function LlmRoadmap(): ReactNode {
               />
               Hide completed
             </label>
-            <button type="button" className={styles.ghostButton} onClick={toggleAll}>
+            <button type="button" className={styles.ghostButton} disabled={!visible.length} onClick={toggleAll}>
               {allOpen ? 'Collapse all' : 'Expand all'}
             </button>
           </div>
 
-          {visible.length === 0 && (
-            <p className={styles.empty}>
-              Nothing matches those filters. Clear the search or switch the phase back to
-              “All phases”.
-            </p>
-          )}
+          <p role="status">{visible.length} matching units · {visible.reduce((sum,u) => sum+(doneUnits[u.id] ? 0 : u.hours),0)} remaining study hours in this view</p>
+          <div className="study-actions">
+            <button className="study-action" disabled={!visible.length} onClick={() => downloadFile('llm-study-plan.md',
+              visible.map(u => [`## ${u.code} · ${u.topic}`,u.outcome,`${u.hours} hours · ${u.priority}`,
+                ...linksOf(u).filter(link => kind === 'all' || link.kind === kind).map(link => `- [${doneLinks[link.id] ? 'x' : ' '}] [${link.label}](${link.href})`)].join('\n\n')).join('\n\n'),'text/markdown')}>Export this study plan</button>
+            {(query || phase !== 'all' || priority !== 'all' || kind !== 'all' || hideDone) && <button className="study-action" onClick={() => {setQuery('');setPhase('all');setPriority('all');setKind('all');setHideDone(false);}}>Clear roadmap filters</button>}
+          </div>
+          {!visible.length && <p className={styles.empty}>No units match. Clear the filters to see the full roadmap.</p>}
 
           {PHASES.map((phaseDef) => {
             const units = visible.filter((unit) => unit.phase === phaseDef.key);
@@ -535,9 +540,7 @@ export default function LlmRoadmap(): ReactNode {
               Browse by resource type
             </Heading>
             <p className={styles.phaseBlurb}>
-              The same {TOTAL_LINKS} links, grouped by where they live — handy when you
-              want “every Udemy course on this track” or “just the papers”. Tick boxes are
-              shared with the tables above.
+              Links from the matching units, grouped by resource type. Completion is shared with the unit tables.
             </p>
             {library.map((group) => {
               const groupDone = group.items.filter(

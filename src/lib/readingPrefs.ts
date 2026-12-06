@@ -19,13 +19,19 @@ const DEFAULTS: ReadingPrefs = {size: 'default', width: 'default', hover: 'off'}
 const listeners = new Set<() => void>();
 let cache: ReadingPrefs = DEFAULTS;
 let cacheRaw: string | null = null;
+let temporary = false;
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  const sync = (e: StorageEvent) => {
+    if (e.key === KEY || e.key === null) {apply(getSnapshot());listener();}
+  };
+  window.addEventListener('storage',sync);
+  return () => {listeners.delete(listener);window.removeEventListener('storage',sync);};
 }
 
 function getSnapshot(): ReadingPrefs {
+  if (temporary) return cache;
   let raw: string | null = null;
   try {
     raw = window.localStorage.getItem(KEY);
@@ -38,7 +44,11 @@ function getSnapshot(): ReadingPrefs {
   cacheRaw = raw;
   try {
     const parsed = raw ? (JSON.parse(raw) as Partial<ReadingPrefs>) : {};
-    cache = {...DEFAULTS, ...parsed};
+    cache = {
+      size: parsed.size === 'cozy' || parsed.size === 'large' ? parsed.size : 'default',
+      width: parsed.width === 'wide' ? 'wide' : 'default',
+      hover: parsed.hover === 'on' ? 'on' : 'off',
+    };
   } catch {
     cache = DEFAULTS;
   }
@@ -63,8 +73,10 @@ export function useReadingPrefs() {
     const next = {...getSnapshot(), ...patch};
     try {
       window.localStorage.setItem(KEY, JSON.stringify(next));
+      temporary = false;
     } catch {
-      /* not persisted, but still applied for this session */
+      temporary = true;
+      cache = next;
     }
     apply(next);
     listeners.forEach((listener) => listener());

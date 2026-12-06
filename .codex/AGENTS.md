@@ -82,30 +82,9 @@ A one-line `<details>` breaks hydration.
 
 ## 4. The craft
 
-### Style, with before and after
+### Style and exemplars
 
-| Thin | Taught |
-| --- | --- |
-| "ARIMA models autocorrelation with an integrated moving-average structure." | "Imagine forecasting tomorrow's sales. Today's sales tell you a lot, and last week's tell you a bit. ARIMA writes that as a weighted sum of the last p values and the last q forecast errors. With p = 1 and a weight of 0.8, tomorrow = 0.8 x today. In words: each value leans on the one before it." |
-| "Use cross-validation to evaluate." | "Random splits leak the future into the past on a time series. We split by time instead, and on this data the random split scored 0.97 R squared against 0.71 for the honest split. Same model, same data." |
-| "Quantisation reduces model size." | "Weights stored as 32-bit floats take 4 bytes each. As 8-bit integers they take 1. A 7B model goes from 28 GB to 7 GB. We measured speed too: on this CPU int8 was 1.3x slower, because the matrix routine was not optimised for it." |
-| Seven fragment bullets. | One idea per paragraph, at most four sentences. Bullets for steps and parameters only. |
-
-### Exemplars to copy
-
-**Open with a person, not a definition.** "Imagine a new colleague who has read your company handbook. You ask a question. A good colleague finds the right page, tells you the answer and shows you the page. A bad colleague guesses and sounds sure."
-
-**Do the arithmetic by hand before the code.** "Chunk A is 1st in the meaning list and 3rd in the word list; B is 2nd and 1st. With weights 0.6 and 0.4 and k = 60, A scores 0.6/61 + 0.4/63 = 0.016185 and B scores 0.6/62 + 0.4/61 = 0.016235. B wins by a hair. In words: each list gives a chunk a small score that shrinks with rank, and the scores add up."
-
-**Read the output, including a disappointing result.** "Hybrid retrieval did not beat keyword search here (recall 0.88 against 0.92). On 17 chunks the top 5 is almost a third of everything, so every method finds the right file. This is a useful result, not a failed one. Measure it on your documents before you adopt a technique."
-
-**Name the failure with its cause.** "The system refused question 21 although the right file was retrieved. That is a generation failure, not a retrieval failure: the report says 'down' and the question says 'unavailable'. Good recall with a bad answer points at the prompt or the model, not the retriever."
-
-**Line by line, only for non-obvious lines.** "`ids=[chunk.metadata["citation"] ...]` is the key detail. Giving Chroma an id means adding the same chunk twice replaces it. Without ids, every ingestion duplicates the library."
-
-**A lab with exact experiments.** "Set the chunk size to 200 and the overlap to 0. You now get 10 chunks of about 136 characters. Small chunks are precise, but one this small often cuts an answer in half."
-
-**A warning that says what was not verified.** "All 75 tests were run. The real-model path was written against the documentation but not run against a live provider. Run it with a real key before you trust it."
+Before and after rewrites of thin sentences, and seven model paragraphs (a person first, hand arithmetic, reading a disappointing output, naming a failure with its cause, line by line, a lab with exact experiments, a warning that says what was not verified) are in `.codex/guides/craft-exemplars.md`. Read it before writing the first chapter of a session.
 
 ### Rules that follow
 
@@ -124,12 +103,7 @@ A one-line `<details>` breaks hydration.
 
 ### Contract first
 
-| Question | Default |
-| --- | --- |
-| One file per source unit, or reorganised by topic? | One file per unit. Do not merge two videos into one page unless told to. |
-| Whose titles? | The source's own, verbatim in `title`, with a short numbered `sidebar_label`. |
-| Follow the source's flow, or restructure? | Its flow (below). |
-| Anything added beyond the source? | Allowed, but labelled as an addition (section 8). |
+Defaults, unless the owner said otherwise for the job: one file per source unit (never merge two videos into one page), the source's own title verbatim in `title` with a short numbered `sidebar_label`, the source's own flow, and additions allowed but labelled (section 8). The full table, long videos and playlists are in `.codex/guides/youtube-chapter.md` sections 1 and 9.
 
 "Exactly the same as the video" means the same topics, order, examples, analogies and code, nothing skipped, nothing reordered. It does not mean transcribing.
 
@@ -150,19 +124,12 @@ What must survive, each in its original place:
 
 What may be dropped, and only these: greetings and sign-offs, pure filler ("right?", "okay so"), requests to like or subscribe, sponsor and course promotions, repetition of a sentence already written, and talk about the recording itself. List what you dropped, by block, in your report.
 
-The method:
+The method, step by step in `.codex/guides/youtube-chapter.md` sections 3, 5 and 10 and `.codex/guides/fidelity-review.md` section 1:
 
-1. Build the English working transcript first (private file under `.lecture-import/`), with its blocks numbered. For another language, translate every block; do not summarise while translating.
-2. Make a coverage ledger: one line per statement, example, number, command and warning in the block, in order. Write the notes block by block against the ledger.
-3. Write each statement in clear English, one note sentence for one lecture sentence where you can, adding explanation after the statement and never in place of it. Explanation, worked examples, code output and diagrams are added around the lecture's content, not instead of it.
-4. Run the coverage check and fix every line it reports:
-
-```bash
-python3 .lecture-import/track-c/coverage_check.py <english_transcript.txt> <chapter.md>
-```
-
-   `SKIPPED?` means no passage of the chapter matches that transcript block. `MOVED?` means the passage appears earlier in the chapter than the blocks before it. Each is a lead, not a verdict: either fix the chapter, or explain in the report why the block is filler. A clean run is required before you report the chapter done.
-5. Finish with a manual walk: read the transcript block by block next to the chapter and tick each ledger line. Report the block count, how many are covered, and the dropped filler blocks.
+1. Build the English working transcript in numbered blocks (a private file under `.lecture-import/`). For another language, translate every block; never summarise while translating.
+2. Make a coverage ledger: one line per statement, example, number, command and warning, in order. Write the notes block by block against it, one note sentence for one lecture sentence where you can, adding explanation after the statement and never in place of it. Worked examples, code output and diagrams go around the lecture's content, not instead of it.
+3. Run `python3 .lecture-import/track-c/coverage_check.py <english_transcript.txt> <chapter.md>` and fix every line. `SKIPPED?` means no passage of the chapter matches that block; `MOVED?` means the passage appears earlier than the blocks before it. Each is a lead, not a verdict: fix the chapter, or explain in the report why the block is filler. A clean run is required before you report the chapter done.
+4. Finish with a manual walk: read the transcript block by block next to the chapter and tick each ledger line. Report the block count, how many are covered, and the dropped filler blocks.
 
 ### Own words, without losing the lecture
 
@@ -190,17 +157,7 @@ Numeric filename prefixes match `sidebar_position`. A folder or file prefixed `_
 
 ### Getting transcripts
 
-Use `scripts/source-import/yt_pack.py` (method in `.codex/guides/youtube-source-pack.md`). It builds the whole source pack (description, transcript with fallback, blocks, ledger, frames, contact sheets) and wraps the commands and workarounds below.
-
-```bash
-yt-dlp --extractor-args "youtube:player_client=android" --skip-download --write-auto-subs --sub-langs "en" --sub-format json3 -o "subs/%(id)s.%(ext)s" "https://www.youtube.com/watch?v=VIDEO_ID"
-```
-
-- The default and `tv` clients fail. Use `android`; rotate `ios`, `mweb`, `web_embedded`, `android_vr` across rounds.
-- Never fetch in parallel. Loop sequentially with 6 to 8 second sleeps.
-- When yt-dlp is rate-limited (HTTP 429), use the `youtube-transcript-api` package (`YouTubeTranscriptApi().list(id)`, then `find_transcript([...])`, `translate("en")` if `is_translatable`, else fetch the original and translate while writing). On this machine it installs under `/usr/bin/python3`. Fetching a caption `baseUrl` directly returns an empty body; do not try.
-- Merge caption fragments into blocks of 30 to 45 seconds before reading.
-- Private working files (transcripts, frames, review notes) stay in a git-ignored folder under `.lecture-import/`, never in `docs/` or `static/`.
+Use `scripts/source-import/yt_pack.py` (`.codex/guides/youtube-source-pack.md`). It builds the whole pack (description, transcript with fallback, blocks, ledger, frames, contact sheets) and carries the YouTube rules that work on this machine: the `android` client, never fetch in parallel, fall back to `youtube-transcript-api` on HTTP 429, never fetch a caption `baseUrl` yourself. Private working files (transcripts, frames, review notes) stay in a git-ignored folder under `.lecture-import/`, never in `docs/` or `static/`.
 
 ---
 
@@ -241,6 +198,7 @@ yt-dlp --extractor-args "youtube:player_client=android" --skip-download --write-
 - Do not run `.lecture-import/regen.sh` (it wipes other work). Work in your own directories.
 - Edit only the folders you were assigned. Never edit `src/**` other than new lab files, `sidebars.ts`, `docusaurus.config.ts`, `package.json`, `learningPath.ts` or a `_category_.json` you did not create. Ask in the progress file for anything that needs wiring.
 - Build in isolation: `DOCUSAURUS_GENERATED_FILES_DIR_NAME=.docusaurus-<yourname> npx docusaurus build --out-dir .lecture-import/build-<yourname>`. If it fails only on other people's unfinished pages, say so and verify a copy of the tree without them.
+- Delete your `.docusaurus-<yourname>` and `.lecture-import/build-<yourname>` folders when the job is accepted. Each is 13 to 16 MB and git-ignored, and they pile up (17 were left behind by December 2026).
 - Do not commit or push unless the user asks.
 
 ---
@@ -269,4 +227,4 @@ After a large import or batch, update `.codex/senior-ai-progress.md` with what w
 
 ## 12. Guides and tools
 
-This rulebook sets the standard. `.codex/guides/` gives the method for each job, step by step, with tools tested on this machine: `README.md` (which guide for which job), `notes-voice.md` (speech into notes), `youtube-source-pack.md`, `youtube-chapter.md`, `fidelity-review.md`, `web-sources.md`, `authored-chapters.md`, `boards.md`, `labs.md`, `projects.md`, `prompts.md` (ready prompts for Codex and sub-agents), and `templates/`. Read the guide for your job before starting. Where a guide disagrees with this file, this file wins.
+This rulebook sets the standard. `.codex/guides/` gives the method for each job, with tools tested on this machine. Start at `.codex/guides/README.md`: it says which guide to read for which job, lists the tools and gives the pipeline. Read the guide for your job before starting. Where a guide disagrees with this file, this file wins.

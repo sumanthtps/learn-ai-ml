@@ -6,13 +6,12 @@
 .close { border: 0; border-radius: var(--radius-sm); padding: .35rem; background: transparent; color: var(--text-faint); cursor: pointer; }
 .close:hover { background: var(--surface-2); color: var(--text-strong); }
 .body { min-height: 0; overflow-y: auto; padding: 1.1rem 1.4rem; }
-.notice { margin-bottom: 1rem; padding: .75rem .85rem; border: 1px solid color-mix(in srgb, #b88731 32%, var(--border-subtle)); border-radius: var(--radius-md); background: color-mix(in srgb, #c99437 9%, var(--surface-1)); color: var(--text-muted); font-size: .78rem; line-height: 1.55; }
+.notice { margin: 0 0 .5rem; padding: .75rem .85rem; border: 1px solid color-mix(in srgb, #b88731 32%, var(--border-subtle)); border-radius: var(--radius-md); background: color-mix(in srgb, #c99437 9%, var(--surface-1)); color: var(--text-muted); font-size: .78rem; line-height: 1.55; }
 .field { display: grid; gap: .38rem; margin: .85rem 0; }
 .field span { color: var(--text-strong); font-size: .81rem; font-weight: 620; }
 .field b { margin-left: .35rem; color: var(--accent-600); font-size: .65rem; font-weight: 650; text-transform: uppercase; }
 .field input, .field select { width: 100%; padding: .66rem .75rem; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface-0); color: var(--ifm-color-content); font-family: var(--ifm-font-family-monospace); font-size: .82rem; }
 .field input:focus, .field select:focus { outline: none; border-color: var(--brand-400); box-shadow: 0 0 0 3px var(--brand-tint); }
-.optionalHead { margin-top: 1.3rem; padding-top: 1.15rem; border-top: 1px solid var(--border-subtle); color: var(--text-strong); font-size: .82rem; font-weight: 680; }
 .hint, .storageHint { margin: .25rem 0 .65rem; color: var(--text-faint); font-size: .74rem; line-height: 1.5; }
 .checks { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; margin-top: 1rem; }
 .checks label { display: inline-flex; align-items: center; gap: .4rem; color: var(--text-muted); font-size: .8rem; cursor: pointer; }
@@ -25,3 +24,22 @@
 .save { border: 1px solid var(--brand-600); background: var(--brand-600); color: #fff; }
 .save:hover { background: var(--brand-700); }
 @media (max-width: 480px) { .actions { align-items: stretch; flex-direction: column-reverse; } .actionRight { width: 100%; } .actionRight button { flex: 1; } .clear { align-self: flex-start; } }
+.providers { display: grid; gap: .5rem; margin: 0 0 .25rem; padding: 0; border: 0; }
+.providers legend { margin-bottom: .5rem; padding: 0; color: var(--text-strong); font-size: .81rem; font-weight: 650; }
+.providerCard { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); column-gap: .7rem; row-gap: .1rem; align-items: center; padding: .7rem .8rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-0); cursor: pointer; transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out); }
+.providerCard:hover { border-color: var(--brand-300); }
+.providerCard[data-active='true'] { border-color: var(--brand-500); background: var(--brand-tint); box-shadow: 0 0 0 3px var(--brand-tint); }
+.providerCard:focus-within { outline: 2px solid var(--brand-400); outline-offset: 2px; }
+.providerCard input { grid-row: 1 / span 2; margin: 0; accent-color: var(--brand-600); }
+.providerCard strong { color: var(--text-strong); font-size: .86rem; }
+.providerCard span { grid-column: 2; color: var(--text-muted); font-size: .76rem; line-height: 1.45; }
+.advanced { margin-top: .85rem; padding-top: .7rem; border-top: 1px solid var(--border-subtle); }
+.advanced summary, .group summary { cursor: pointer; color: var(--text-strong); font-size: .8rem; font-weight: 650; }
+.group { margin-top: .9rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-0); }
+.group summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .2rem .8rem; padding: .75rem .9rem; list-style: none; }
+.group summary::-webkit-details-marker { display: none; }
+.group summary::after { content: '+'; order: 3; margin-left: auto; color: var(--text-faint); font-weight: 400; }
+.group[open] summary::after { content: '–'; }
+.group summary span { color: var(--text-faint); font-size: .74rem; font-weight: 500; }
+.groupBody { padding: 0 .9rem .6rem; }
+@media (max-width: 480px) { .dialog { max-height: 96vh; } .body { padding-inline: 1rem; } .head { padding-inline: 1rem; } }

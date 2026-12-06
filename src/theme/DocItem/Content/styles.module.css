@@ -70,6 +70,7 @@
 
 .metaActions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
 }
@@ -142,9 +143,7 @@
     flex-wrap: wrap;
   }
 
-  .controlGroup {
-    display: none;
-  }
+  .iconButton { min-width: 2.5rem; height: 2.5rem; }
 }
 
 .stageChip[data-tone='indigo'] { --tone: #656ec4; }
@@ -198,3 +197,52 @@
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
+
+@media print { .metaBar {display:none} }
+
+.toolsLauncher {
+  order: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  height: 3rem;
+  padding: 0 .9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-md);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.toolsLauncher svg { color: var(--ifm-color-primary); }
+.toolsLauncher:hover, .toolsLauncher[aria-expanded='true'] { border-color: var(--ifm-color-primary); }
+.toolsPanel:not([hidden]) { display: flex; flex-direction: column; }
+.toolsPanel {
+  position: fixed;
+  right: calc(var(--tool-inset) + env(safe-area-inset-right, 0px));
+  bottom: calc(var(--tool-inset) + 3.5rem + env(safe-area-inset-bottom, 0px));
+  z-index: calc(var(--ifm-z-index-fixed) + 7);
+  width: min(26rem, calc(100% - 2 * var(--tool-inset) - env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px)));
+  max-height: calc(100dvh - var(--ifm-navbar-height) - 5rem - env(safe-area-inset-bottom, 0px));
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.toolsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .45rem .8rem .45rem 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.toolsHeader button { font-size: 1.25rem; min-width: 2.75rem; height: 2.75rem; }
+.toolsBody { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.toolsBody :global(.reader-tools) { margin: 0; border: 0; padding: .45rem 1rem 1rem; }
+@media print { .toolsPanel { display: none !important; } }

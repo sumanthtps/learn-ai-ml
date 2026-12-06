@@ -99,3 +99,83 @@ test('old settings migrate and CLI preferences persist and reset', t => {
   clearAISettings();
   assert.deepEqual(loadAISettings(), DEFAULT_AI_SETTINGS);
 });
+
+const {pairBridge, ensureBridgeToken, askAIReadinessError} = require(path.join(temp, 'askAI.js'));
+const codex = {...DEFAULT_AI_SETTINGS, askAIProvider: 'codex-cli'};
+const pairing = {token: 'fresh-token', providers: {'codex-cli': true, 'claude-cli': false}};
+
+test('a CLI provider without a token pairs with the bridge before asking', async t => {
+  const calls = [];
+  mockFetch(t, async (url, init) => {
+    calls.push([new URL(String(url)).pathname, init.headers['X-AI-Bridge-Token']]);
+    return String(url).endsWith('/pair') ? json(pairing) : json({text: 'Paired answer'});
+  });
+  const result = await generateTutorAnswer(codex, options);
+  assert.deepEqual(result, {text: 'Paired answer', provider: 'Codex CLI'});
+  assert.deepEqual(calls, [['/pair', undefined], ['/ask', 'fresh-token']]);
+});
+
+test('a token from a restarted bridge is replaced once and the question is retried', async t => {
+  const calls = [];
+  mockFetch(t, async (url, init) => {
+    const route = new URL(String(url)).pathname;
+    calls.push([route, init.headers['X-AI-Bridge-Token']]);
+    if (route === '/pair') return json(pairing);
+    return init.headers['X-AI-Bridge-Token'] === 'fresh-token' ? json({text: 'Retried answer'}) : json({error: 'Bridge token does not match.'}, 401);
+  });
+  const result = await generateTutorAnswer({...codex, cliBridgeToken: 'stale-token'}, options);
+  assert.equal(result.text, 'Retried answer');
+  assert.deepEqual(calls, [['/ask', 'stale-token'], ['/pair', undefined], ['/ask', 'fresh-token']]);
+});
+
+test('a second rejection is reported and never loops', async t => {
+  let asks = 0;
+  mockFetch(t, async url => {
+    if (String(url).endsWith('/pair')) return json(pairing);
+    asks++;
+    return json({error: 'Bridge token does not match.'}, 401);
+  });
+  await assert.rejects(generateTutorAnswer({...codex, cliBridgeToken: 'stale-token'}, options), /does not match/);
+  assert.equal(asks, 2);
+});
+
+test('pairing failures explain how to start the bridge and never reach the ask route', async t => {
+  const paths = [];
+  mockFetch(t, async url => { paths.push(new URL(String(url)).pathname); throw new TypeError('fetch failed'); });
+  await assert.rejects(generateTutorAnswer(codex, options), /npm run ai:bridge/);
+  assert.deepEqual(paths, ['/pair']);
+});
+
+test('pairBridge sends the pairing header, validates the address and reports old bridges', async t => {
+  mockFetch(t, async (url, init) => {
+    assert.equal(String(url), 'http://127.0.0.1:4318/pair');
+    assert.equal(init.headers['X-AI-Bridge-Pair'], '1');
+    return json({token: 'abc', providers: {'codex-cli': true}});
+  });
+  assert.deepEqual(await pairBridge('http://127.0.0.1:4318'), {token: 'abc', providers: {'codex-cli': true, 'claude-cli': false}});
+  await assert.rejects(pairBridge('https://example.com'), /local bridge address/);
+  global.fetch = async () => json({error: 'This site is not allowed to use the local AI bridge.'}, 403);
+  await assert.rejects(pairBridge('http://127.0.0.1:4318'), /not allowed/);
+  global.fetch = async () => json({});
+  await assert.rejects(pairBridge('http://127.0.0.1:4318'), /too old/);
+  global.fetch = async () => { throw new TypeError('fetch failed'); };
+  await assert.rejects(pairBridge('http://127.0.0.1:4318'), /npm run ai:bridge/);
+});
+
+test('a caller abort stops pairing as an abort, not as an offline bridge', async t => {
+  const controller = new AbortController();
+  mockFetch(t, (_url, init) => new Promise((_resolve, reject) => init.signal.addEventListener('abort', () => reject(new Error('aborted')))));
+  const pending = pairBridge('http://127.0.0.1:4318', controller.signal);
+  controller.abort();
+  await assert.rejects(pending, {name: 'AbortError'});
+});
+
+test('readiness ignores a missing CLI token but still checks the address and API keys', async t => {
+  assert.equal(askAIReadinessError(codex), '');
+  assert.match(askAIReadinessError({...codex, cliBridgeUrl: 'https://example.com'}), /local bridge address/);
+  assert.match(askAIReadinessError(DEFAULT_AI_SETTINGS), /key/);
+  mockFetch(t, async () => json(pairing));
+  assert.equal((await ensureBridgeToken(codex)).cliBridgeToken, 'fresh-token');
+  assert.equal((await ensureBridgeToken({...codex, cliBridgeToken: 'kept'})).cliBridgeToken, 'kept');
+  assert.equal((await ensureBridgeToken(DEFAULT_AI_SETTINGS)).cliBridgeToken, '');
+});

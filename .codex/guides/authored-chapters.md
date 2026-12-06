@@ -2,7 +2,7 @@
 
 Some chapters have no video or lecture behind them: gaps in the curriculum (`.codex/senior-ai-plan.md`), additions the owner asks for, and topic projects. With no source to follow, the risk changes. A video-based chapter tends to narrate. An authored chapter tends to come out as a confident summary of things the writer half-remembers. The remedy is to research, run and measure before writing.
 
-The rulebook (`.codex/AGENTS.md` sections 1, 3 and 4) is the standard. This guide is the order of work.
+The rulebook (`.codex/AGENTS.md` sections 1, 3 and 4) is the standard, and `craft-exemplars.md` shows it done well. This guide is the order of work.
 
 ## The order of work
 

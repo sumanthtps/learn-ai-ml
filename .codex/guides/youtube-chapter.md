@@ -2,7 +2,7 @@
 
 Start with a finished source pack (`youtube-source-pack.md`). This guide turns the pack into a chapter that teaches everything the video teaches, in its order, as proper notes, and then adds what the video lacks: worked examples with numbers, experiments that were actually run, boards, a lab and a project.
 
-Read these first: `.codex/AGENTS.md` sections 1 to 5, and `notes-voice.md`.
+Read these first: `.codex/AGENTS.md` sections 1 to 5, `notes-voice.md` and `craft-exemplars.md`.
 
 ## 1. Agree the contract
 

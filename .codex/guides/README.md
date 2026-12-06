@@ -2,7 +2,7 @@
 
 `.codex/AGENTS.md` is the rulebook: the standard every chapter meets. These guides give the method for each kind of job, step by step, with the tools that were tested on this machine. Where a guide and the rulebook disagree, the rulebook wins. Report the conflict in the progress file.
 
-Both agents read the same files: `.claude/AGENTS.md` and `.claude/guides` are links to `.codex/AGENTS.md` and `.codex/guides`, and `AGENTS.md` at the repo root links to the rulebook so Codex loads it automatically.
+Both agents read the same files. Codex loads `AGENTS.md` at the repo root, a link to `.codex/AGENTS.md`. Claude Code loads `CLAUDE.md` at the repo root, which imports `AGENTS.md` (Claude Code does not read `AGENTS.md` by itself). The four skills live in `.claude/skills/` and `.agents/skills/` links to them, so Codex finds the same skills. Edit the rulebook and the guides in `.codex/` only.
 
 ## Which guide
 
@@ -16,6 +16,7 @@ Both agents read the same files: `.claude/AGENTS.md` and `.claude/guides` are li
 | A board (infographic) | `boards.md` |
 | A lab (interactive visualisation) | `labs.md` |
 | Reviewing a chapter someone else wrote, or fixing one that narrates | `fidelity-review.md`, `notes-voice.md` |
+| Any chapter, before the first one of a session | `craft-exemplars.md` (before and after rewrites and seven model paragraphs) |
 | Prompts to hand Codex for any of these | `prompts.md` |
 
 Templates: `templates/chapter.md`, `templates/project.md`, `templates/source-report.md`.

@@ -264,3 +264,4 @@
     grid-template-columns: 1fr;
   }
 }
+.section {margin-top:2.5rem;padding-block:2.5rem}.section summary {cursor:pointer}.section summary + ul {margin-top:.8rem}.grid {align-items:start}.sectionLabel {color:var(--text-strong)}

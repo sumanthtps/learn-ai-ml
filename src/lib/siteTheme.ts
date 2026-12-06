@@ -11,8 +11,8 @@ export type ThemeOption = {
 };
 
 export const THEME_OPTIONS: ThemeOption[] = [
-  {id: 'light', label: 'Light', hint: 'Warm paper', base: 'light', swatch: {bg: '#faf9f7', surface: '#f4f2ee', brand: '#4f57ad', text: '#23262b'}},
-  {id: 'dark', label: 'Dark', hint: 'Soft charcoal', base: 'dark', swatch: {bg: '#16181d', surface: '#1b1e24', brand: '#a7ade1', text: '#dfe3e9'}},
+  {id: 'light', label: 'Light', hint: 'Warm paper', base: 'light', swatch: {bg: '#faf9f7', surface: '#f4f2ee', brand: '#216952', text: '#23262b'}},
+  {id: 'dark', label: 'Dark', hint: 'Soft charcoal', base: 'dark', swatch: {bg: '#16181d', surface: '#1b1e24', brand: '#9cd4b9', text: '#dfe3e9'}},
   {id: 'sepia', label: 'Sepia', hint: 'Parchment, easy on the eyes', base: 'light', swatch: {bg: '#f6efe0', surface: '#efe6d0', brand: '#9c5128', text: '#3b2f20'}},
   {id: 'forest', label: 'Forest', hint: 'Calm sage green', base: 'light', swatch: {bg: '#f2f6f0', surface: '#e8efe4', brand: '#2f7345', text: '#1f2d24'}},
   {id: 'nord', label: 'Nord', hint: 'Cool arctic blues', base: 'dark', swatch: {bg: '#2e3440', surface: '#3b4252', brand: '#88c0d0', text: '#eceff4'}},

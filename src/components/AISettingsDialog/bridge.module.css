@@ -1,0 +1,22 @@
+.card { margin: 1rem 0; padding: .9rem 1rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); background: var(--surface-1); }
+.cardHead { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .7rem; }
+.cardHead strong { color: var(--text-strong); font-size: .86rem; }
+.statusGroup { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; }
+.pill { display: inline-flex; align-items: center; gap: .42rem; padding: .2rem .62rem; border: 1px solid var(--border-subtle); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text-muted); font-size: .72rem; font-weight: 650; white-space: nowrap; }
+.pill::before { content: ''; width: .5rem; height: .5rem; flex: 0 0 auto; border-radius: 50%; background: var(--text-faint); }
+.pill[data-status='connected']::before { background: #2f9e6e; box-shadow: 0 0 0 3px rgba(47, 158, 110, .2); }
+.pill[data-status='warn']::before { background: #c99437; box-shadow: 0 0 0 3px rgba(201, 148, 55, .2); }
+.pill[data-status='offline']::before { background: #c25465; }
+.pill[data-status='checking']::before, .pill[data-status='idle']::before { background: var(--brand-400); animation: bridgePulse 1s infinite alternate; }
+.retry { padding: .15rem .3rem; border: 0; background: transparent; color: var(--ifm-color-primary); font: inherit; font-size: .74rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.steps { display: grid; gap: .65rem; margin: 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr); gap: .6rem; align-items: start; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
+.steps li::before { counter-increment: step; content: counter(step); display: grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--brand-tint); color: var(--ifm-color-primary); font-size: .72rem; font-weight: 700; }
+.command { display: flex; align-items: center; gap: .5rem; margin-top: .35rem; padding: .3rem .3rem .3rem .7rem; border-radius: var(--radius-md); background: #14161b; color: #d7dceb; }
+.command code { flex: 1; min-width: 0; padding: 0; overflow-x: auto; border: 0; background: transparent; color: inherit; font-size: .78rem; white-space: nowrap; }
+.copy { padding: .2rem .55rem; border: 1px solid rgba(160, 168, 182, .28); border-radius: var(--radius-sm); background: #1f232b; color: #c3c9d6; font: inherit; font-size: .7rem; font-weight: 650; cursor: pointer; }
+.copy:hover { background: #2a2f39; color: #fff; }
+.reason { display: block; margin-top: .3rem; color: #b24f5f; font-size: .74rem; font-style: normal; }
+.done { margin: 0; color: var(--text-muted); font-size: .8rem; line-height: 1.55; }
+@keyframes bridgePulse { from { opacity: .3; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .pill::before { animation: none !important; } }

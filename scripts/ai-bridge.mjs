@@ -27,6 +27,21 @@ function validOptions(options) {
       && message.parts.every(part => part && typeof part.text === 'string' && part.text.length <= 100_000));
 }
 
+let detected;
+
+export async function detectCLIs() {
+  if (detected && Date.now() - detected.at < 30_000) return detected.value;
+  const probe = command => new Promise(resolve => {
+    const child = spawn(command, ['--version'], {stdio: 'ignore'});
+    const timer = setTimeout(() => { child.kill('SIGKILL'); resolve(false); }, 3_000);
+    child.on('error', () => { clearTimeout(timer); resolve(false); });
+    child.on('close', code => { clearTimeout(timer); resolve(code === 0); });
+  });
+  const [codex, claude] = await Promise.all([probe('codex'), probe('claude')]);
+  detected = {at: Date.now(), value: {'codex-cli': codex, 'claude-cli': claude}};
+  return detected.value;
+}
+
 export function cliInvocation(provider, outputFile) {
   if (provider === 'codex-cli') {
     return {command: 'codex', args: [
@@ -104,7 +119,7 @@ export async function runCLI(provider, options, signal) {
   }
 }
 
-export function createBridge({token, origins = DEFAULT_ORIGINS, run = runCLI}) {
+export function createBridge({token, origins = DEFAULT_ORIGINS, run = runCLI, detect = detectCLIs}) {
   if (!token) throw new Error('A bridge token is required.');
   let busy = false;
   return createServer(async (request, response) => {
@@ -123,15 +138,20 @@ export function createBridge({token, origins = DEFAULT_ORIGINS, run = runCLI}) {
     }
     response.setHeader('Access-Control-Allow-Origin', origin);
     response.setHeader('Vary', 'Origin');
-    if (request.url !== '/ask') return send(404, {error: 'Not found.'});
+    if (request.url !== '/ask' && request.url !== '/pair') return send(404, {error: 'Not found.'});
     if (request.method === 'OPTIONS') {
       response.writeHead(204, {
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, X-AI-Bridge-Token',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, X-AI-Bridge-Token, X-AI-Bridge-Pair',
         'Access-Control-Allow-Private-Network': 'true',
       });
       response.end();
       return;
+    }
+    if (request.url === '/pair') {
+      if (request.method !== 'GET') return send(405, {error: 'Use GET.'});
+      if (request.headers['x-ai-bridge-pair'] !== '1') return send(400, {error: 'Pairing needs the X-AI-Bridge-Pair header.'});
+      return send(200, {token, providers: await detect()});
     }
     if (request.method !== 'POST') return send(405, {error: 'Use POST.'});
     const supplied = Buffer.from(String(request.headers['x-ai-bridge-token'] ?? ''));
@@ -193,6 +213,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
   server.listen(port, '127.0.0.1', () => {
-    console.log(`AI bridge: http://127.0.0.1:${port}\nBridge token: ${token}\nPaste this token into AI settings. Keep this terminal running.\nSign in first with codex login or claude auth login. CLI usage follows your provider account limits.`);
+    console.log(`AI bridge: http://127.0.0.1:${port}\nAsk AI pairs with this bridge on its own: open the site, pick Codex CLI or Claude Code, and the token fills in.\nManual fallback token: ${token}\nKeep this terminal running. Sign in first with codex login or claude auth login. CLI usage follows your provider account limits.`);
   });
 }

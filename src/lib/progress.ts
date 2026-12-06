@@ -42,7 +42,10 @@ function subscribe(listener: () => void) {
   };
 }
 
+const temporary = new Map<string,string>();
+
 function readRaw(key: string): string | null {
+  if (temporary.has(key)) return temporary.get(key)!;
   try {
     return window.localStorage.getItem(key);
   } catch {
@@ -53,8 +56,9 @@ function readRaw(key: string): string | null {
 function writeRaw(key: string, value: string) {
   try {
     window.localStorage.setItem(key, value);
+    temporary.delete(key);
   } catch {
-    /* storage unavailable — progress simply does not persist */
+    temporary.set(key,value);
   }
 }
 
@@ -68,7 +72,8 @@ function getReadSnapshot(): ReadMap {
   readCacheRaw = raw;
   try {
     const parsed = raw ? (JSON.parse(raw) as ReadMap) : EMPTY_READ;
-    readCache = parsed && typeof parsed === 'object' ? parsed : EMPTY_READ;
+    readCache = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? Object.fromEntries(Object.entries(parsed).filter(([,at]) => Number.isFinite(at) && at > 0)) : EMPTY_READ;
   } catch {
     readCache = EMPTY_READ;
   }
@@ -118,7 +123,9 @@ function getLastSnapshot(): LastVisited {
   }
   lastCacheRaw = raw;
   try {
-    lastCache = raw ? (JSON.parse(raw) as LastVisited) : null;
+    const data = raw ? JSON.parse(raw) : null;
+    lastCache = data && typeof data.title === 'string' && typeof data.permalink === 'string' &&
+      /^\/(?!\/)/.test(data.permalink) && Number.isFinite(data.at) ? data : null;
   } catch {
     lastCache = null;
   }
@@ -134,10 +141,6 @@ export function useLastVisited(): LastVisited {
 }
 
 export function recordVisit(permalink: string, title: string) {
-  const current = getLastSnapshot();
-  if (current?.permalink === permalink) {
-    return;
-  }
   writeRaw(LAST_KEY, JSON.stringify({permalink, title, at: Date.now()}));
   emit();
 }

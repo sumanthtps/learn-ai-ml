@@ -1,7 +1,7 @@
 export const ASK_AI_PROVIDERS = [
-  {value: 'auto', label: 'Gemini / Groq'},
-  {value: 'codex-cli', label: 'Codex CLI'},
-  {value: 'claude-cli', label: 'Claude Code'},
+  {value: 'auto', label: 'Gemini / Groq', short: 'API keys', hint: 'Uses your own Gemini or Groq key, sent from this browser.'},
+  {value: 'codex-cli', label: 'Codex CLI', short: 'Codex', hint: 'Uses your signed-in Codex CLI through a bridge on this computer.'},
+  {value: 'claude-cli', label: 'Claude Code', short: 'Claude', hint: 'Uses your signed-in Claude Code through a bridge on this computer.'},
 ] as const;
 
 export type AskAIProvider = typeof ASK_AI_PROVIDERS[number]['value'];

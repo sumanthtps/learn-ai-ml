@@ -1,0 +1,98 @@
+.figure {
+  margin: 0;
+  min-width: 0;
+  background: #102e31;
+  color: #f3faf4;
+  border: 1px solid #315255;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 36px -26px #173d3d80;
+}
+.figure figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  color: #edfaf6;
+  font: 600 0.97rem var(--ifm-font-family-base);
+  border-bottom: 1px solid #315053;
+}
+.mark {
+  font: 700 1.7rem/1 monospace;
+  color: #c8ef9a;
+}
+.kind {
+  margin-left: auto;
+  color: #b2d0c8;
+  font: 0.8rem var(--ifm-font-family-monospace);
+}
+.figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: radial-gradient(ellipse at 52% 75%, #19494a, transparent 68%);
+}
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  padding: 0.9rem 1.3rem;
+  border-block: 1px solid #315053;
+}
+.controls label {
+  display: block;
+  color: #c4d9d4;
+  font-size: 0.85rem;
+}
+.controls select {
+  display: block;
+  width: 100%;
+  background: #163a3d;
+  color: white;
+  border: 1px solid #416467;
+  padding: 0.35rem;
+  border-radius: 5px;
+  margin-top: 0.3rem;
+}
+.controls input {
+  display: block;
+  width: 100%;
+  margin-top: 0.8rem;
+  accent-color: #caf39c;
+}
+.controls output {
+  float: right;
+  color: #ddffa9;
+  font-family: monospace;
+}
+.figure details {
+  font-size: 0.85rem;
+  padding: 0.5rem 1.25rem 0.65rem;
+  color: #d2e5e0;
+}
+.figure summary {
+  cursor: pointer;
+}
+.figure details p {
+  margin: 0.6rem 0;
+}
+.figure details button {
+  background: transparent;
+  border: 1px solid #658783;
+  color: white;
+  padding: 0.25rem 0.6rem;
+  margin: 0.4rem;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.figure details,
+.figure details[open] {
+  background: #112f32 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+.figure details summary {
+  color: #d1e6df;
+}

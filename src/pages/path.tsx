@@ -132,6 +132,8 @@ function StageCard({item, current}: {item: StageProgress; current: boolean}) {
           </div>
         )}
 
+        {item.total > 0 && <p className="study-actions"><Link className="study-action" to={`/explore?stage=${stage.id}&status=unread`}>Browse unread stage notes</Link><Link className="study-action" to={`/explore?stage=${stage.id}&format=lab`}>Find stage labs</Link></p>}
+
         <ul className={styles.units}>
           {item.units.map((unit) => (
             <li key={unit.key}>

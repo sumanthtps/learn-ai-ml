@@ -178,3 +178,7 @@
     transform: translateY(8px) scale(0.98);
   }
 }
+.imageDialog {border:1px solid var(--border-strong);border-radius:12px;padding:1rem;max-width:min(94vw,80rem);max-height:92vh;background:var(--surface-raised);color:var(--text-strong)}
+.imageDialog img {display:block;max-height:75vh;max-width:100%;object-fit:contain;margin:.5rem auto 0}.imageDialog::backdrop {background:#0b151ace}
+@media(prefers-reduced-motion:reduce){.dialog,.overlay{animation:none}.progressBar{transition:none}}
+@media print {.progressTrack,.helpButton,.overlay,.imageDialog{display:none!important}}

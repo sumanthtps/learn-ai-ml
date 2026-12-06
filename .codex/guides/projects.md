@@ -15,7 +15,7 @@ See where things stand:
 /usr/bin/python3 scripts/source-import/project_inventory.py --uncovered
 ```
 
-It lists each topic, its chapters, its project pages, and how many chapters no project links to. On 2026-10-10, 35 of 50 topics had no project.
+It lists each topic, its chapters, its project pages, and how many chapters no project links to.
 
 | Topic size | Projects |
 | --- | --- |

@@ -38,6 +38,7 @@ On a 17-minute video: metadata came through the `android` client first time. Cap
 - **HTTP 429 means stop, not retry harder.** The tool falls back to youtube-transcript-api automatically. If both fail, wait 15 to 30 minutes, then rerun only the missing step. For a playlist, loop over `playlist.tsv` in a shell loop with a `sleep 8` between videos.
 - **360p is the reliable video format** (format 18). The 720p and 1080p URLs often return 403. At 360p, notebook code at full frame size is readable. Small terminal fonts sometimes are not; see "When a frame is unreadable" below.
 - **Fetching a caption `baseUrl` yourself returns an empty body.** Do not try. The library handles the player token.
+- **Doing it by hand** (when the tool is not an option): `yt-dlp --extractor-args "youtube:player_client=android" --skip-download --write-auto-subs --sub-langs "en" --sub-format json3 -o "subs/%(id)s.%(ext)s" "https://www.youtube.com/watch?v=VIDEO_ID"`, sequentially with 6 to 8 second sleeps. On HTTP 429 use `YouTubeTranscriptApi().list(id)`, then `find_transcript([...])`; call `translate("en")` if `is_translatable`, otherwise fetch the original and translate while writing. Merge caption fragments into blocks of 30 to 45 seconds before reading (the tool uses 40).
 
 ## Languages
 

@@ -2,6 +2,9 @@ import {usePluginData} from '@docusaurus/useGlobalData';
 import {useMemo} from 'react';
 
 export type IndexedDoc = {
+  minutes: number;
+  timeSource: 'chapter' | 'estimate';
+  formats: string[];
   id: string;
   title: string;
   description: string;
@@ -59,13 +62,14 @@ export const SECTIONS: DocSection[] = [
   {key: 'interviews', label: 'Interviews', match: 'interviews', tone: 'rose'},
   {key: 'scaler', label: 'Engineering', match: 'scaler', tone: 'sky'},
   {key: 'misc', label: 'Miscellaneous', match: 'document-collection', tone: 'slate'},
+  {key: 'bits', label: 'BITS courses', match: 'bits', tone: 'violet'},
   {key: 'start', label: 'Start here', match: '', tone: 'indigo'},
 ];
 
 export function sectionOf(doc: IndexedDoc): DocSection {
   return (
     SECTIONS.find((section) =>
-      [section.match].flat().some((prefix) => prefix !== '' && doc.dir.startsWith(prefix)),
+      [section.match].flat().some((prefix) => prefix !== '' && (doc.dir.toLowerCase() === prefix || doc.dir.toLowerCase().startsWith(prefix + '/'))),
     ) ?? SECTIONS[SECTIONS.length - 1]
   );
 }

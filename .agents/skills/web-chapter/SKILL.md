@@ -1,0 +1,1 @@
+../../../.claude/skills/web-chapter/SKILL.md

@@ -122,13 +122,6 @@ const config: Config = {
   themeConfig: {
     image: "img/docusaurus-social-card.jpg",
 
-    announcementBar: {
-      id: "explore-2026",
-      content:
-        `<strong>New:</strong> browse every note in one place — <a href="${baseUrl}explore">open Explore</a>, or press <kbd>?</kbd> for shortcuts.`,
-      isCloseable: true,
-    },
-
     colorMode: {
       defaultMode: "light",
       respectPrefersColorScheme: true,
@@ -163,29 +156,25 @@ const config: Config = {
         src: "img/logo.svg",
       },
       items: [
-        { to: "/docs/category/daily", label: "Daily", position: "left" },
-        {
-          type: "docSidebar",
-          sidebarId: "tutorialSidebar",
-          position: "left",
-          label: "All notes",
-        },
+        { to: "/explore", label: "Library", position: "left" },
         { to: "/path", label: "Learning path", position: "left" },
-        { to: "/llm-roadmap", label: "LLM track", position: "left" },
+        { to: "/desk", label: "Study desk", position: "left" },
         {
-          label: "Theory",
+          label: "Resources",
           position: "left",
           items: [
+            { to: "/llm-roadmap", label: "Production LLM track" },
+            { to: "/ai-news", label: "AI updates" },
+            { to: "/docs/category/daily", label: "Daily notes" },
+            { type: "docSidebar", sidebarId: "tutorialSidebar", label: "Chapter index" },
             { to: "/docs/category/dnn", label: "Deep learning" },
             { to: "/docs/category/statistics", label: "Statistics" },
+            { to: "/docs/category/coding", label: "Code tracks" },
+            { to: "/docs/category/projects", label: "Projects" },
+            { to: "/docs/category/cheetsheet", label: "Cheatsheets" },
+            { to: "/docs/category/interview", label: "Interview prep" },
           ],
         },
-        { to: "/docs/category/coding", label: "Code", position: "left" },
-        { to: "/docs/category/cheetsheet", label: "Cheatsheets", position: "left" },
-        { to: "/docs/category/interview", label: "Interviews", position: "left" },
-        { to: "/docs/category/projects", label: "Projects", position: "left" },
-        { to: "/ai-news", label: "AI updates", position: "left" },
-        { to: "/explore", label: "Explore", position: "left" },
         { type: "search", position: "right" },
         { type: "custom-themePicker", position: "right" },
       ],
@@ -197,6 +186,9 @@ const config: Config = {
         {
           title: "Learn",
           items: [
+            { label: "Library", to: "/explore" },
+            { label: "Learning path", to: "/path" },
+            { label: "Study desk", to: "/desk" },
             { label: "Roadmap", to: "/docs/intro" },
             { label: "Daily notes", to: "/docs/category/daily" },
             { label: "Production LLM track", to: "/llm-roadmap" },
@@ -212,7 +204,6 @@ const config: Config = {
             { label: "Interview questions", to: "/docs/category/interview" },
             { label: "Engineering & systems", to: "/docs/category/scaler" },
             { label: "Miscellaneous", to: "/docs/category/miscellaneous-collection" },
-            { label: "Explore all notes", to: "/explore" },
             { label: "AI Innovation Hub", to: "/ai-news" },
           ],
         },

@@ -26,12 +26,19 @@ To use an installed CLI and its existing sign-in:
 
 1. Sign in from a terminal with `codex login` or `claude auth login`.
 2. From this project, run `npm run ai:bridge` with Node.js 22 or newer.
-3. Open **Ask AI → AI settings**, choose **Codex CLI** or **Claude Code**, and
-   paste the bridge token printed in the terminal. Save settings.
-4. Keep the bridge running while you chat. Allow local network access if your
-   browser requests it. Each bridge restart creates a new token.
+3. Open Ask AI and pick **Codex** or **Claude** in the composer. The page finds
+   the running bridge and fills in its token by itself; the composer shows
+   **Connected** when it has. Allow local network access if your browser
+   requests it.
+4. Keep the bridge running while you chat. Each bridge restart creates a new
+   token, and the page picks it up again without any pasting. The token is also
+   printed in the terminal, and **AI settings → Address and token** holds it, in
+   case you need to enter one by hand.
 
-The bridge listens only on `127.0.0.1:4318`. It sends page context, the selected
+The bridge listens only on `127.0.0.1:4318`. Its `/pair` route hands the token
+only to the local development origins and the trusted site origins, and only for
+a request that carries the `X-AI-Bridge-Pair` header, which makes the browser run
+a CORS check first; any other website is refused and cannot read the answer. It sends page context, the selected
 passage and recent chat messages to your selected CLI through standard input.
 Each answer starts a fresh CLI process in a temporary directory, with no saved
 CLI conversation. Claude tools and external MCP servers are disabled. Codex

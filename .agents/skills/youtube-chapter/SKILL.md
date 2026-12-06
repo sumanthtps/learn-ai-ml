@@ -1,0 +1,1 @@
+../../../.claude/skills/youtube-chapter/SKILL.md

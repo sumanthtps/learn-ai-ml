@@ -7,48 +7,20 @@ import {JSX, useEffect, useMemo, useRef, useState} from 'react';
 
 import {PATH_ROUTE, stageById} from '@site/src/data/learningPath';
 import {useDocsIndex} from '@site/src/lib/docsIndex';
-import {useIsRead, useReadDocs, useToggleRead} from '@site/src/lib/progress';
+import {recordVisit, useIsRead, useReadDocs, useToggleRead} from '@site/src/lib/progress';
 import {useReadingPrefs, type ReadingSize} from '@site/src/lib/readingPrefs';
+import {FloatingLauncher, useFloatingTools} from '@site/src/components/Study/FloatingTools';
+import {createPortal} from 'react-dom';
+import ReadingTime from '@site/src/components/Study/ReadingTime';
+import ChapterLinks from '@site/src/components/Study/ChapterLinks';
+import ChapterTools from '@site/src/components/Study/ChapterTools';
+import QueueButton from '@site/src/components/Study/QueueButton';
 import VoiceReader from '@site/src/components/VoiceReader';
 import HoverFocus from '@site/src/components/HoverFocus';
 
 import styles from './styles.module.css';
 
 type Props = WrapperProps<typeof ContentType>;
-
-const WORDS_PER_MINUTE = 220;
-
-function ReadingTime({articleRef}: {articleRef: React.RefObject<HTMLDivElement | null>}) {
-  const [minutes, setMinutes] = useState<number | null>(null);
-
-  useEffect(() => {
-    // Measured from the rendered article so code blocks, tables and math are
-    // counted the way a reader actually meets them.
-    const text = articleRef.current?.innerText ?? '';
-    const words = text.trim().split(/\s+/).filter(Boolean).length;
-    setMinutes(words > 0 ? Math.max(1, Math.round(words / WORDS_PER_MINUTE)) : null);
-  }, [articleRef]);
-
-  if (minutes === null) {
-    return null;
-  }
-
-  return (
-    <span className={styles.metaItem}>
-      <svg viewBox="0 0 24 24" className={styles.metaIcon} aria-hidden="true">
-        <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.6" />
-        <path
-          d="M12 7.5V12l3 1.8"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      </svg>
-      {minutes} min read
-    </span>
-  );
-}
 
 const SIZE_STEPS: ReadingSize[] = ['cozy', 'default', 'large'];
 
@@ -120,20 +92,25 @@ function ReadingControls() {
 
 function CopyLinkButton() {
   const [copied, setCopied] = useState(false);
+  const [notice,setNotice] = useState('');
+  const timeout = useRef(0);
+  useEffect(() => () => window.clearTimeout(timeout.current), []);
 
   return (
-    <button
+    <><button
       type="button"
       className={styles.iconButton}
       title="Copy link to this page"
       aria-label="Copy link to this page"
       onClick={async () => {
         try {
-          await navigator.clipboard.writeText(window.location.href.split('#')[0]);
+          await navigator.clipboard.writeText(window.location.href);
           setCopied(true);
-          window.setTimeout(() => setCopied(false), 1600);
+          setNotice('Link copied.');
+          window.clearTimeout(timeout.current);
+          timeout.current = window.setTimeout(() => {setCopied(false);setNotice('');}, 1600);
         } catch {
-          /* clipboard blocked — nothing useful to show */
+          setNotice('Copy the link from the browser address bar.');
         }
       }}>
       {copied ? (
@@ -159,7 +136,7 @@ function CopyLinkButton() {
           />
         </svg>
       )}
-    </button>
+    </button><span role="status">{notice}</span></>
   );
 }
 
@@ -204,19 +181,49 @@ function StageChip({permalink}: {permalink: string}) {
 export default function ContentWrapper(props: Props): JSX.Element {
   const {metadata} = useDoc();
   const articleRef = useRef<HTMLDivElement>(null);
+  const {active, setActive, dock} = useFloatingTools();
+  const toolsOpen = active === 'study';
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!toolsOpen) return;
+    closeButton.current?.focus({preventScroll: true});
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      setActive(null);
+      trigger.current?.focus({preventScroll: true});
+    }
+    function onPointer(event: PointerEvent) {
+      if (event.target instanceof Node && !panel.current?.contains(event.target) && !trigger.current?.contains(event.target)) {
+        setActive(null);
+      }
+    }
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [toolsOpen, setActive]);
+  useEffect(() => {
+    recordVisit(metadata.permalink, metadata.title);
+  }, [metadata.permalink, metadata.title]);
   const isRead = useIsRead(metadata.permalink);
   const toggleRead = useToggleRead(metadata.permalink);
+  const doc = useDocsIndex().find(item => item.permalink === metadata.permalink);
 
   return (
     <>
       <div className={styles.metaBar}>
         <div className={styles.metaGroup}>
           <StageChip permalink={metadata.permalink} />
-          <ReadingTime articleRef={articleRef} />
+          {doc && <span className={styles.metaItem}><ReadingTime doc={doc} /></span>}
           {metadata.lastUpdatedAt && (
             <span className={styles.metaItem}>
               Updated{' '}
-              {new Date(metadata.lastUpdatedAt).toLocaleDateString(undefined, {
+              {new Date(metadata.lastUpdatedAt).toLocaleDateString('en-GB', {
+                timeZone: 'UTC',
                 year: 'numeric',
                 month: 'short',
                 day: 'numeric',
@@ -226,9 +233,7 @@ export default function ContentWrapper(props: Props): JSX.Element {
         </div>
 
         <div className={styles.metaActions}>
-          <VoiceReader articleRef={articleRef} permalink={metadata.permalink} />
-          <ReadingControls />
-          <CopyLinkButton />
+          <QueueButton path={metadata.permalink} title={metadata.title} />
           <button
           type="button"
           className={styles.readToggle}
@@ -250,9 +255,38 @@ export default function ContentWrapper(props: Props): JSX.Element {
         </div>
       </div>
 
+      <FloatingLauncher>
+        <button ref={trigger} type="button" className={styles.toolsLauncher} id="chapter-tools-trigger"
+          aria-haspopup="dialog" aria-expanded={toolsOpen} aria-controls="chapter-tools"
+          onClick={() => setActive(current => current === 'study' ? null : 'study')}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+            <path d="M3 4.5c3.2-.8 6.3-.3 9 1.4 2.7-1.7 5.8-2.2 9-1.4v14c-3.2-.8-6.3-.3-9 1.4-2.7-1.7-5.8-2.2-9-1.4zM12 6v14" />
+          </svg>
+          Study tools
+        </button>
+      </FloatingLauncher>
+      {dock && createPortal(
+        <aside ref={panel} id="chapter-tools" hidden={!toolsOpen} role="dialog"
+          aria-labelledby="chapter-tools-title" className={styles.toolsPanel}>
+          <header className={styles.toolsHeader}>
+            <strong id="chapter-tools-title">Study tools</strong>
+            <button type="button" ref={closeButton} className={styles.iconButton} aria-label="Close study tools" onClick={() => {
+              setActive(null);
+              trigger.current?.focus({preventScroll: true});
+            }}>×</button>
+          </header>
+          <div className={styles.toolsBody}>
+            <ChapterTools key={metadata.permalink} path={metadata.permalink}>
+              <ReadingControls />
+              <VoiceReader articleRef={articleRef} permalink={metadata.permalink} />
+              <CopyLinkButton />
+            </ChapterTools>
+          </div>
+        </aside>, dock.ownerDocument.body)}
       <div ref={articleRef}>
         <Content {...props} />
       </div>
+      <ChapterLinks path={metadata.permalink} />
       <HoverFocus articleRef={articleRef} />
     </>
   );

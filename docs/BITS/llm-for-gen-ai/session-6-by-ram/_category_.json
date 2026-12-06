@@ -1,0 +1,9 @@
+{
+  "label": "Session 6 by Ram · LLM inference optimisation",
+  "position": 7.5,
+  "link": {
+    "type": "generated-index",
+    "slug": "/bits/llm-for-gen-ai/session-6-by-ram",
+    "description": "Prof. Prasad P. Ramanathan’s 5 December 2026 class in order. Start with the token loop and KV-cache arithmetic, then follow the draft-model questions and paged memory examples."
+  }
+}

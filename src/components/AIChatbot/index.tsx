@@ -1,8 +1,11 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 
+import {FloatingLauncher, useFloatingTools} from '@site/src/components/Study/FloatingTools';
 import AISettingsDialog from '@site/src/components/AISettingsDialog';
+import {BridgeSetup, BridgeStatus} from '@site/src/components/AISettingsDialog/BridgeSetup';
+import {useBridge} from '@site/src/components/AISettingsDialog/useBridge';
 import {ASK_AI_PROVIDERS, loadAISettings, saveAISettings, type AISettings, type AskAIProvider} from '@site/src/lib/aiSettings';
-import {askAIConfigurationError, generateTutorAnswer} from '@site/src/lib/askAI';
+import {askAIReadinessError, generateTutorAnswer} from '@site/src/lib/askAI';
 import {type GeminiMessage} from '@site/src/lib/gemini';
 
 import {extractCurrentPageContext, type PageContext} from './ContextExtractor';
@@ -47,7 +50,8 @@ function storageKey(pageKey: string) {
 
 function loadConversation(pageKey: string): ChatMessage[] {
   try {
-    const raw = window.sessionStorage.getItem(storageKey(pageKey));
+    const raw = window.sessionStorage.getItem(storageKey(pageKey)) ??
+      window.sessionStorage.getItem(storageKey(pageKey + '/'));
     const parsed = raw ? (JSON.parse(raw) as ChatMessage[]) : [];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
@@ -62,6 +66,7 @@ function saveConversation(pageKey: string, messages: ChatMessage[]) {
     } else {
       window.sessionStorage.setItem(storageKey(pageKey), JSON.stringify(messages.slice(-MAX_STORED_MESSAGES)));
     }
+    window.sessionStorage.removeItem(storageKey(pageKey + '/'));
   } catch {
     return;
   }
@@ -159,8 +164,9 @@ function CopyButton({text, label = 'Copy'}: {text: string; label?: string}) {
   );
 }
 
-export default function AIChatbot({pageKey}: {pageKey: string}) {
-  const [open, setOpen] = useState(false);
+export default function AIChatbot({pageKey, isDoc}: {pageKey: string; isDoc: boolean}) {
+  const {active, setActive} = useFloatingTools();
+  const open = active === 'ai';
   const [expanded, setExpanded] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<AISettings>(() => loadAISettings());
@@ -173,14 +179,35 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const loadedKeyRef = useRef('');
-  const [pill, setPill] = useSelectionPill(pageKey.startsWith('/docs/'));
+  const [loaded, setLoaded] = useState(false);
+  const [pill, setPill] = useSelectionPill(isDoc);
+  const cli = settings.askAIProvider !== 'auto';
+  const cliProvider = settings.askAIProvider as Exclude<AskAIProvider, 'auto'>;
+  const bridge = useBridge({
+    enabled: open && cli,
+    url: settings.cliBridgeUrl,
+    token: settings.cliBridgeToken,
+    onToken: (cliBridgeToken) => {
+      const next = {...settings, cliBridgeToken};
+      setSettings(next);
+      saveAISettings(next);
+    },
+  });
+  const providerLabel = ASK_AI_PROVIDERS.find(({value}) => value === settings.askAIProvider)?.label ?? 'AI';
+  const bridgeNeedsHelp = cli && (bridge.status === 'offline' || (bridge.status === 'connected' && bridge.providers?.[cliProvider] === false));
+
+  function chooseProvider(value: AskAIProvider) {
+    const updated = {...settings, askAIProvider: value};
+    setSettings(updated);
+    saveAISettings(updated);
+    setError('');
+  }
 
   useEffect(() => {
     abortRef.current?.abort();
     setLoading(false);
     setMessages(loadConversation(pageKey));
-    loadedKeyRef.current = pageKey;
+    setLoaded(true);
     setContext(null);
     setError('');
     setQuote('');
@@ -188,10 +215,10 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
   }, [pageKey]);
 
   useEffect(() => {
-    if (loadedKeyRef.current === pageKey) {
+    if (loaded) {
       saveConversation(pageKey, messages);
     }
-  }, [messages, pageKey]);
+  }, [loaded, messages, pageKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -237,22 +264,22 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
 
   const openWithQuote = useCallback((text?: string) => {
     if (text) setQuote(clip(text));
-    setOpen(true);
+    setActive('ai');
     window.setTimeout(() => inputRef.current?.focus(), 120);
-  }, []);
+  }, [setActive]);
 
   useEffect(() => {
     const onAsk = (event: Event) => {
       const detail = (event as CustomEvent<{quote?: string; toggle?: boolean}>).detail ?? {};
       if (detail.toggle && !detail.quote) {
-        setOpen((current) => !current);
+        setActive(current => current === 'ai' ? null : 'ai');
         return;
       }
       openWithQuote(detail.quote);
     };
     window.addEventListener(ASK_AI_EVENT, onAsk);
     return () => window.removeEventListener(ASK_AI_EVENT, onAsk);
-  }, [openWithQuote]);
+  }, [openWithQuote, setActive]);
 
   async function ask(conversation: ChatMessage[]) {
     const liveContext = context ?? extractCurrentPageContext();
@@ -299,7 +326,7 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
     const question = text.trim();
     if (!question || loading) return;
 
-    if (askAIConfigurationError(settings)) {
+    if (askAIReadinessError(settings)) {
       setDraft(question);
       setSettingsOpen(true);
       return;
@@ -378,13 +405,22 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
               <button type="button" onClick={() => setSettingsOpen(true)} aria-label="AI settings" title="AI settings">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
               </button>
-              <button type="button" onClick={() => {setOpen(false); setExpanded(false);}} aria-label="Close tutor" title="Close">
+              <button type="button" onClick={() => {setActive(null); setExpanded(false);}} aria-label="Close tutor" title="Close">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
             </div>
           </header>
 
           <div className={styles.messages} aria-live="polite">
+            {bridgeNeedsHelp && (
+              <div className={styles.bridgeHelp}>
+                <div className={styles.bridgeHelpHead}>
+                  <strong>{bridge.status === 'offline' ? 'Start the local bridge' : `${providerLabel} is not installed`}</strong>
+                  <BridgeStatus bridge={bridge} provider={cliProvider} />
+                </div>
+                <BridgeSetup provider={cliProvider} bridge={bridge} />
+              </div>
+            )}
             {messages.length === 0 && (
               <div className={styles.welcome}>
                 <span className={styles.welcomeIcon}>✦</span>
@@ -428,7 +464,7 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
             ))}
             {loading && (
               <div className={styles.thinking}>
-                <i /><i /><i /><span>Reading the page and thinking</span>
+                <i /><i /><i /><span>{cli ? `Asking ${providerLabel} on this computer…` : 'Reading the page and thinking'}</span>
               </div>
             )}
             {error && (
@@ -444,21 +480,24 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
           </div>
 
           <form className={styles.composer} onSubmit={(event) => {event.preventDefault(); send(draft);}}>
-            <label className={styles.providerPicker}>
-              Answer with
-              <select
-                aria-label="Ask AI provider"
-                value={settings.askAIProvider}
-                disabled={loading}
-                onChange={(event) => {
-                  const updated = {...settings, askAIProvider: event.target.value as AskAIProvider};
-                  setSettings(updated);
-                  saveAISettings(updated);
-                  setError('');
-                }}>
-                {ASK_AI_PROVIDERS.map(({value, label}) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
+            <div className={styles.providerBar}>
+              <div className={styles.segments} role="radiogroup" aria-label="Answer with">
+                {ASK_AI_PROVIDERS.map(({value, label, short}) => (
+                  <button
+                    type="button"
+                    key={value}
+                    role="radio"
+                    aria-checked={settings.askAIProvider === value}
+                    data-active={settings.askAIProvider === value}
+                    title={label}
+                    disabled={loading}
+                    onClick={() => chooseProvider(value)}>
+                    {short}
+                  </button>
+                ))}
+              </div>
+              {cli && !bridgeNeedsHelp && <BridgeStatus bridge={bridge} provider={cliProvider} />}
+            </div>
             {quote && (
               <div className={styles.quoteChip}>
                 <span className={styles.quoteChipLabel}>Asking about</span>
@@ -501,18 +540,20 @@ export default function AIChatbot({pageKey}: {pageKey: string}) {
         </aside>
       )}
 
-      <button
-        type="button"
-        className={styles.launcher}
-        data-open={open}
-        data-expanded={expanded}
-        onClick={() => setOpen((current) => !current)}
-        aria-label={open ? 'Close AI tutor' : 'Ask AI tutor'}
-        aria-expanded={open}
-        title={open ? 'Close AI tutor' : 'Ask AI (a)'}>
-        <span aria-hidden="true">{open ? '✕' : '✦'}</span>
-        {!open && <b>Ask AI</b>}
-      </button>
+      <FloatingLauncher>
+        <button
+          type="button"
+          className={styles.launcher}
+          data-open={open}
+          data-expanded={expanded}
+          onClick={() => setActive(current => current === 'ai' ? null : 'ai')}
+          aria-label={open ? 'Close AI tutor' : 'Ask AI tutor'}
+          aria-expanded={open}
+          title={open ? 'Close AI tutor' : 'Ask AI (a)'}>
+          <span aria-hidden="true">{open ? '✕' : '✦'}</span>
+          {!open && <b>Ask AI</b>}
+        </button>
+      </FloatingLauncher>
 
       <AISettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} onSave={setSettings} />
     </>

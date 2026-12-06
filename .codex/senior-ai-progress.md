@@ -321,3 +321,17 @@ unverified.
 
 The detailed version of this list, with acceptance criteria and file paths, is
 in `.codex/senior-ai-progress.md`. Nothing is committed.
+
+## 6 December 2026 · BITS LLM for Gen AI, Session 6 by Ram
+
+Added a separate session-6-by-ram category with two transcript-ordered chapters, five original SVG boards and two existing interactive labs. The private source map covers 114 turns, with 47 housekeeping, repeated or non-substantive turns documented. The scaled attention result was [2.436, 0.716]. Real GPT-2 predicted fence, edge and railing and produced identical 30-token continuations with and without caching. The speculative replacement mass was 6/7 floor and 1/7 lawn.
+
+TypeScript and the isolated production build passed. Five Python blocks passed from clean directories. Chromium exercised the new category, chapters, figures, labs and answers at 1360 and 390 px. The canonical private gate scripts were absent. See .lecture-import/ram-s06/report.md for checks, source limitations, dependency versions and verification details.
+
+## 6 December 2026 · Session 6 bullet revision and floating study tools
+
+Session 6 by Ram now follows the supplied transcript across five teaching pages, with an entry page and a revision sheet. The full private bullet copy preserves all 114 speaker turns. After normalising whitespace, all 1,025 bullets reconstruct the supplied Word wording in order. The ledger, local companion and verification report live in .lecture-import/ram-s06/revision/. Word XML avoids loss at internal line breaks. Displaying the small equations as text keeps the chapter readable with CDN styles blocked.
+
+Twelve diagrams, two existing labs and five clean Python runs were checked. The notes build and the seven-page desktop and mobile reading checks passed. The four canonical import scripts are absent. Audio, original notebook, chat snippet and timing benchmark remain unavailable. The report records measured results, omissions and sources.
+
+Study tools now share a floating launcher row with Ask AI on chapter pages. Chromium verified opening after scrolling, keyboard dismissal and focus return, notebook and recall-card saves, practice-answer visibility, switching panels, expanded chat and chapter-to-desk navigation at 1360, 390 and 320 pixels. TypeScript and 15 focused tests passed.

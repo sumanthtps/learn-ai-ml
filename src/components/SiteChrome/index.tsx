@@ -2,7 +2,6 @@ import {useHistory, useLocation} from '@docusaurus/router';
 import useBaseUrl from '@docusaurus/useBaseUrl';
 import {useCallback, useEffect, useRef, useState} from 'react';
 
-import {recordVisit} from '@site/src/lib/progress';
 import AIChatbot, {ASK_AI_EVENT} from '@site/src/components/AIChatbot';
 
 import styles from './styles.module.css';
@@ -11,7 +10,7 @@ import styles from './styles.module.css';
  * Reading progress bar (docs only)
  * ------------------------------------------------------------------ */
 
-function ReadingProgress({active}: {active: boolean}) {
+function ReadingProgress({active, path}: {active: boolean; path: string}) {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
@@ -23,9 +22,13 @@ function ReadingProgress({active}: {active: boolean}) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const scrollable =
-        document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(scrollable > 0 ? Math.min(1, window.scrollY / scrollable) : 0);
+      const article = document.querySelector('article .theme-doc-markdown');
+      const bounds = article?.getBoundingClientRect();
+      if (!bounds) {setProgress(0);return;}
+      const header = document.querySelector('.navbar')?.clientHeight ?? 0;
+      const available = window.innerHeight - header;
+      const length = bounds.height - available;
+      setProgress(length > 0 ? Math.max(0,Math.min(1,(header-bounds.top)/length)) : Number(bounds.bottom <= window.innerHeight));
     };
     const onScroll = () => {
       if (!frame) {
@@ -34,14 +37,17 @@ function ReadingProgress({active}: {active: boolean}) {
     };
 
     update();
+    const observer = new ResizeObserver(onScroll);
+    observer.observe(document.body);
     window.addEventListener('scroll', onScroll, {passive: true});
     window.addEventListener('resize', onScroll);
     return () => {
+      observer.disconnect();
       window.cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
-  }, [active]);
+  }, [active,path]);
 
   if (!active) {
     return null;
@@ -75,7 +81,7 @@ function Lightbox() {
         return;
       }
       // Only content figures — not logos, icons or linked images.
-      if (!target.closest('.markdown') || target.closest('a')) {
+      if (!target.closest('.markdown') || target.closest('a,button,[role="dialog"],dialog')) {
         return;
       }
       event.preventDefault();
@@ -83,42 +89,28 @@ function Lightbox() {
       setAlt(target.alt ?? '');
     };
 
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setSrc(null);
-      }
-    };
 
     document.addEventListener('click', onClick);
-    window.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('click', onClick);
-      window.removeEventListener('keydown', onKey);
     };
   }, []);
 
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    document.body.style.overflow = src ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
+    if (!src || !dialog.current) return;
+    dialog.current.showModal();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {document.body.style.overflow = overflow;};
   }, [src]);
 
-  if (!src) {
-    return null;
-  }
-
-  return (
-    <div
-      className="lightbox"
-      role="dialog"
-      aria-modal="true"
-      aria-label={alt || 'Figure'}
-      onClick={() => setSrc(null)}>
-      <img src={src} alt={alt} />
-      <span className="lightbox__hint">Click anywhere or press Esc to close</span>
-    </div>
-  );
+  if (!src) return null;
+  return <dialog ref={dialog} className={styles.imageDialog} aria-label={alt || 'Figure'}
+    onCancel={() => setSrc(null)} onClick={() => setSrc(null)}>
+    <button className="study-action" autoFocus onClick={() => setSrc(null)}>Close figure</button>
+    <img src={src} alt={alt} />
+  </dialog>;
 }
 
 /* ------------------------------------------------------------------ *
@@ -140,6 +132,8 @@ const SHORTCUTS: {group: string; items: Shortcut[]}[] = [
     items: [
       {keys: ['g', 'h'], label: 'Home'},
       {keys: ['g', 'e'], label: 'Explore all notes'},
+      {keys: ['g', 'd'], label: 'Study desk'},
+      {keys: ['g', 'f'], label: 'Recall cards'},
       {keys: ['g', 'p'], label: 'Learning path'},
       {keys: ['g', 'r'], label: 'Roadmap'},
       {keys: ['g', 'c'], label: 'Cheatsheets'},
@@ -195,9 +189,12 @@ function ShortcutsDialog({open, onClose}: {open: boolean; onClose: () => void}) 
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    if (open) {
-      closeRef.current?.focus();
-    }
+    if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    closeRef.current?.focus();
+    return () => {document.body.style.overflow = previous;opener?.focus({preventScroll: true});};
   }, [open]);
 
   if (!open) {
@@ -210,6 +207,7 @@ function ShortcutsDialog({open, onClose}: {open: boolean; onClose: () => void}) 
       role="dialog"
       aria-modal="true"
       aria-label="Keyboard shortcuts"
+      onKeyDown={event => {if (event.key === 'Tab') {event.preventDefault();closeRef.current?.focus();}}}
       onClick={onClose}>
       <div className={styles.dialog} onClick={(event) => event.stopPropagation()}>
         <div className={styles.dialogHead}>
@@ -260,22 +258,8 @@ export default function SiteChrome() {
   const docsBase = useBaseUrl('/docs/');
   const isDoc = location.pathname.startsWith(docsBase);
 
-  const go = useCallback((to: string) => history.push(to), [history]);
-
-  // Remember the last note read, for the homepage "continue" card.
-  useEffect(() => {
-    if (!isDoc) {
-      return undefined;
-    }
-    const timer = window.setTimeout(() => {
-      const heading = document.querySelector('.markdown h1, article h1');
-      const title = heading?.textContent?.trim() || document.title.split('|')[0].trim();
-      if (title) {
-        recordVisit(location.pathname, title);
-      }
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [isDoc, location.pathname]);
+  const base = useBaseUrl('/');
+  const go = useCallback((to: string) => history.push(base + to.slice(1)), [history,base]);
 
   useEffect(() => {
     let pendingChord = '';
@@ -286,6 +270,7 @@ export default function SiteChrome() {
         setHelpOpen(false);
         return;
       }
+      if (event.defaultPrevented || event.repeat || document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]')) return;
       if (event.metaKey || event.ctrlKey || event.altKey || isTypingTarget(event.target)) {
         return;
       }
@@ -293,6 +278,8 @@ export default function SiteChrome() {
       if (pendingChord === 'g') {
         const targets: Record<string, string> = {
           h: '/',
+          d: '/desk',
+          f: '/desk?tab=review',
           e: '/explore',
           r: '/docs/intro',
           p: '/path',
@@ -349,10 +336,10 @@ export default function SiteChrome() {
 
   return (
     <>
-      <ReadingProgress active={isDoc} />
+      <ReadingProgress active={isDoc} path={location.pathname} />
       <Lightbox />
       <ShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
-      <AIChatbot pageKey={location.pathname} />
+      <AIChatbot key={location.pathname.replace(/\/+$/, '')} pageKey={location.pathname.replace(/\/+$/, '') || '/'} isDoc={isDoc} />
       <button
         type="button"
         className={styles.helpButton}

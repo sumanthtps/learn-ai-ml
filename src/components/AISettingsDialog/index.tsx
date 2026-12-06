@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useCallback, useEffect, useState, type ReactNode} from 'react';
 
 import {
   clearAISettings,
@@ -10,6 +10,9 @@ import {
   type AskAIProvider,
 } from '@site/src/lib/aiSettings';
 
+import {BridgeSetup, BridgeStatus} from './BridgeSetup';
+import {useBridge} from './useBridge';
+import bridgeStyles from './bridge.module.css';
 import styles from './styles.module.css';
 
 type Props = {
@@ -17,6 +20,29 @@ type Props = {
   onClose: () => void;
   onSave?: (settings: AISettings) => void;
 };
+
+type SecretField = {key: keyof AISettings; label: string; placeholder: string; badge?: string; secret?: boolean};
+
+const GEMINI_GROQ: SecretField[] = [
+  {key: 'geminiApiKey', label: 'Gemini API key', placeholder: 'AIza…', secret: true},
+  {key: 'geminiModel', label: 'Gemini model', placeholder: 'gemini-3.6-flash'},
+  {key: 'groqApiKey', label: 'Groq API key', placeholder: 'gsk_…', badge: 'Fallback', secret: true},
+  {key: 'groqModel', label: 'Groq model', placeholder: 'openai/gpt-oss-20b'},
+];
+
+const DISCOVERY: SecretField[] = [
+  {key: 'youtubeApiKey', label: 'YouTube Data API key', placeholder: 'Optional', badge: 'Optional', secret: true},
+  {key: 'githubToken', label: 'GitHub fine-grained token', placeholder: 'Optional', secret: true},
+];
+
+function Group({title, summary, open, children}: {title: string; summary: string; open?: boolean; children: ReactNode}) {
+  return (
+    <details className={styles.group} open={open}>
+      <summary><strong>{title}</strong><span>{summary}</span></summary>
+      <div className={styles.groupBody}>{children}</div>
+    </details>
+  );
+}
 
 export default function AISettingsDialog({open, onClose, onSave}: Props) {
   const [settings, setSettings] = useState<AISettings>(DEFAULT_AI_SETTINGS);
@@ -35,123 +61,109 @@ export default function AISettingsDialog({open, onClose, onSave}: Props) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  const update = useCallback((patch: Partial<AISettings>) => setSettings((current) => ({...current, ...patch})), []);
+
+  const cli = settings.askAIProvider !== 'auto';
+  const bridge = useBridge({
+    enabled: open && cli,
+    url: settings.cliBridgeUrl || DEFAULT_AI_SETTINGS.cliBridgeUrl,
+    token: settings.cliBridgeToken,
+    onToken: (cliBridgeToken) => update({cliBridgeToken}),
+  });
+
   if (!open) return null;
 
-  const update = (patch: Partial<AISettings>) => setSettings((current) => ({...current, ...patch}));
+  const renderField = ({key, label, placeholder, badge, secret}: SecretField) => (
+    <label className={styles.field} key={key}>
+      <span>{label}{badge && <b>{badge}</b>}</span>
+      <input
+        type={secret && !showSecrets ? 'password' : 'text'}
+        value={String(settings[key])}
+        onChange={(event) => update({[key]: event.target.value} as Partial<AISettings>)}
+        placeholder={placeholder}
+        autoComplete="off"
+        spellCheck={false}
+      />
+    </label>
+  );
 
   return (
     <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="ai-settings-title" onMouseDown={onClose}>
       <section className={styles.dialog} onMouseDown={(event) => event.stopPropagation()}>
         <header className={styles.head}>
           <div>
-            <span className={styles.eyebrow}>Choose how AI answers</span>
-            <h2 id="ai-settings-title" className={styles.title}>AI settings</h2>
+            <span className={styles.eyebrow}>Ask AI</span>
+            <h2 id="ai-settings-title" className={styles.title}>How should AI answer?</h2>
           </div>
           <button type="button" className={styles.close} onClick={onClose} aria-label="Close settings">✕</button>
         </header>
 
         <div className={styles.body}>
-          <label className={styles.field}>
-            <span>Ask AI provider</span>
-            <select value={settings.askAIProvider} onChange={(event) => update({askAIProvider: event.target.value as AskAIProvider})}>
-              {ASK_AI_PROVIDERS.map(({value, label}) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
+          <fieldset className={styles.providers}>
+            <legend>Answer with</legend>
+            {ASK_AI_PROVIDERS.map(({value, label, hint}) => (
+              <label key={value} className={styles.providerCard} data-active={settings.askAIProvider === value}>
+                <input
+                  type="radio"
+                  name="ask-ai-provider"
+                  value={value}
+                  checked={settings.askAIProvider === value}
+                  onChange={() => update({askAIProvider: value as AskAIProvider})}
+                />
+                <strong>{label}</strong>
+                <span>{hint}</span>
+              </label>
+            ))}
+          </fieldset>
 
-          {settings.askAIProvider !== 'auto' && (
-            <>
-              <div className={styles.notice}>
-                Use your signed-in {settings.askAIProvider === 'codex-cli' ? 'Codex CLI' : 'Claude Code'} on this computer.
-                Start <code>npm run ai:bridge</code> from the site project and paste the token it prints below.
-                Keep that terminal running. Your question, page context and conversation go through the bridge to your chosen provider.
-                No Gemini or Groq key is needed for Ask AI in this mode.
+          {cli && (
+            <section className={bridgeStyles.card} aria-label="Local bridge">
+              <div className={bridgeStyles.cardHead}>
+                <strong>Local bridge</strong>
+                <BridgeStatus bridge={bridge} provider={settings.askAIProvider as Exclude<AskAIProvider, 'auto'>} />
               </div>
-              <label className={styles.field}>
-                <span>Local bridge address</span>
-                <input type="url" value={settings.cliBridgeUrl} onChange={(event) => update({cliBridgeUrl: event.target.value})} placeholder={DEFAULT_AI_SETTINGS.cliBridgeUrl} />
-              </label>
-              <label className={styles.field}>
-                <span>Local bridge token</span>
-                <input type={showSecrets ? 'text' : 'password'} value={settings.cliBridgeToken} onChange={(event) => update({cliBridgeToken: event.target.value})} autoComplete="off" placeholder="Paste the token from your terminal" />
-              </label>
-            </>
+              {bridge.status === 'connected' && bridge.providers?.[settings.askAIProvider as 'codex-cli' | 'claude-cli'] !== false ? (
+                <p className={bridgeStyles.done}>
+                  The token was filled in for you. Keep the bridge terminal open while you chat.
+                  Your question, the page and recent messages go through it to your signed-in CLI; no API key is needed.
+                </p>
+              ) : (
+                <BridgeSetup provider={settings.askAIProvider as Exclude<AskAIProvider, 'auto'>} bridge={bridge} />
+              )}
+              <details className={styles.advanced}>
+                <summary>Address and token</summary>
+                <label className={styles.field}>
+                  <span>Bridge address</span>
+                  <input type="url" value={settings.cliBridgeUrl} onChange={(event) => update({cliBridgeUrl: event.target.value})} placeholder={DEFAULT_AI_SETTINGS.cliBridgeUrl} spellCheck={false} />
+                </label>
+                <label className={styles.field}>
+                  <span>Bridge token <b>Auto</b></span>
+                  <input
+                    type={showSecrets ? 'text' : 'password'}
+                    value={settings.cliBridgeToken}
+                    onChange={(event) => update({cliBridgeToken: event.target.value})}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="Filled in when the bridge is running"
+                  />
+                </label>
+                <p className={styles.hint}>Every bridge restart makes a new token. This page picks it up again by itself; paste one here only if you changed the address.</p>
+              </details>
+            </section>
           )}
 
-          <div className={styles.optionalHead}>API providers</div>
-          <p className={styles.hint}>Used by Ask AI when Gemini / Groq is selected, and by the AI news editor.</p>
-          <div className={styles.notice}>
-            Keys are sent directly from this browser to their API provider. They are never sent to this site, but any key used in frontend code can be inspected. Use restricted, low-quota keys.
-          </div>
+          <Group title="Gemini and Groq keys" summary={cli ? 'Not used while a CLI is selected' : 'Used for answers and the AI news editor'} open={!cli}>
+            <div className={styles.notice}>
+              Keys go straight from this browser to their provider and never to this site. Any key used in frontend code can be inspected, so use restricted, low-quota keys.
+            </div>
+            {GEMINI_GROQ.map(renderField)}
+            <p className={styles.hint}>If Gemini is missing or fails, the tutor and news editor retry with Groq automatically.</p>
+          </Group>
 
-          <label className={styles.field}>
-            <span>Gemini API key</span>
-            <input
-              type={showSecrets ? 'text' : 'password'}
-              value={settings.geminiApiKey}
-              onChange={(event) => update({geminiApiKey: event.target.value})}
-              placeholder="AIza…"
-              autoComplete="off"
-            />
-          </label>
-
-          <label className={styles.field}>
-            <span>Gemini model</span>
-            <input
-              type="text"
-              value={settings.geminiModel}
-              onChange={(event) => update({geminiModel: event.target.value})}
-              placeholder="gemini-3.6-flash"
-            />
-          </label>
-
-          <div className={styles.optionalHead}>Groq fallback</div>
-          <p className={styles.hint}>In API mode, if Gemini is missing or fails, the tutor and news editor automatically retry with Groq.</p>
-
-          <label className={styles.field}>
-            <span>Groq API key <b>Fallback</b></span>
-            <input
-              type={showSecrets ? 'text' : 'password'}
-              value={settings.groqApiKey}
-              onChange={(event) => update({groqApiKey: event.target.value})}
-              placeholder="gsk_…"
-              autoComplete="off"
-            />
-          </label>
-
-          <label className={styles.field}>
-            <span>Groq model</span>
-            <input
-              type="text"
-              value={settings.groqModel}
-              onChange={(event) => update({groqModel: event.target.value})}
-              placeholder="openai/gpt-oss-20b"
-            />
-          </label>
-
-          <div className={styles.optionalHead}>Optional discovery keys</div>
-          <p className={styles.hint}>Everything works without these. Add a YouTube key to use Google’s official, more reliable search instead of the community fallback, or a GitHub token for higher rate limits.</p>
-
-          <label className={styles.field}>
-            <span>YouTube Data API key <b>Optional</b></span>
-            <input
-              type={showSecrets ? 'text' : 'password'}
-              value={settings.youtubeApiKey}
-              onChange={(event) => update({youtubeApiKey: event.target.value})}
-              placeholder="Optional"
-              autoComplete="off"
-            />
-          </label>
-
-          <label className={styles.field}>
-            <span>GitHub fine-grained token</span>
-            <input
-              type={showSecrets ? 'text' : 'password'}
-              value={settings.githubToken}
-              onChange={(event) => update({githubToken: event.target.value})}
-              placeholder="Optional"
-              autoComplete="off"
-            />
-          </label>
+          <Group title="Discovery keys" summary="Optional, for search and rate limits">
+            <p className={styles.hint}>Everything works without these. A YouTube key gives Google's official search; a GitHub token raises rate limits.</p>
+            {DISCOVERY.map(renderField)}
+          </Group>
 
           <div className={styles.checks}>
             <label><input type="checkbox" checked={showSecrets} onChange={(event) => setShowSecrets(event.target.checked)} /> Show keys</label>

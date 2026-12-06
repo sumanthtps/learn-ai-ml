@@ -10,6 +10,7 @@ export default function ThemePicker(): JSX.Element {
   const [siteTheme, setSiteTheme] = useSiteTheme();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
   const pendingBase = useRef<string | null>(null);
 
   const activeId = siteTheme ?? colorMode;
@@ -61,6 +62,7 @@ export default function ThemePicker(): JSX.Element {
     if (!open) {
       return undefined;
     }
+    rootRef.current?.querySelector<HTMLButtonElement>('[aria-checked="true"]')?.focus();
     const onPointer = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
@@ -68,6 +70,7 @@ export default function ThemePicker(): JSX.Element {
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        trigger.current?.focus();
         setOpen(false);
       }
     };
@@ -85,12 +88,14 @@ export default function ThemePicker(): JSX.Element {
     setColorMode(base);
     setSiteTheme(custom ? (id as SiteThemeId) : null);
     setOpen(false);
+    trigger.current?.focus();
   };
 
   return (
     <div className={styles.root} ref={rootRef}>
       <button
         type="button"
+        ref={trigger}
         className={styles.trigger}
         aria-haspopup="true"
         aria-expanded={open}
@@ -112,7 +117,12 @@ export default function ThemePicker(): JSX.Element {
       </button>
 
       {open && (
-        <div className={styles.menu} role="menu" aria-label="Colour themes">
+        <div className={styles.menu} role="menu" aria-label="Colour themes" onKeyDown={event => {
+          const items = [...event.currentTarget.querySelectorAll('button')];
+          const i = items.indexOf(document.activeElement as HTMLButtonElement);
+          const targets: Record<string,number> = {ArrowDown: (i+1)%items.length, ArrowUp: (i-1+items.length)%items.length, Home: 0, End: items.length-1};
+          if (event.key in targets) {event.preventDefault();items[targets[event.key]].focus();}
+        }}>
           {THEME_OPTIONS.map((option) => (
             <button
               key={option.id}

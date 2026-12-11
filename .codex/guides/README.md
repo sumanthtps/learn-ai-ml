@@ -16,6 +16,7 @@ Both agents read the same files. Codex loads `AGENTS.md` at the repo root, a lin
 | A board (infographic) | `boards.md` |
 | A lab (interactive visualisation) | `labs.md` |
 | Reviewing a chapter someone else wrote, or fixing one that narrates | `fidelity-review.md`, `notes-voice.md` |
+| Notes for a BITS class meeting (recording, deck, lab package), by any model | `bits-notes-playbook.md` (start with Part A, the prompt to paste) |
 | Any chapter, before the first one of a session | `craft-exemplars.md` (before and after rewrites and seven model paragraphs) |
 | Prompts to hand Codex for any of these | `prompts.md` |
 

@@ -1,18 +1,20 @@
 ---
 id: bits-mlsom-s4-partitioning-histograms
-title: "Distributing the Data: Row and Column Partitioning and Histograms"
-sidebar_label: "3 · Partitioning and histograms"
+title: "Row vs Column Partitioning, the Histogram Subtraction Trick and Partitioning a Tree Level by Level"
+sidebar_label: "3 · Row vs Column Partitioning"
 sidebar_position: 3
 slug: /bits/mlso-madhusudhanan/session-4/partitioning-and-histograms
 description: "How to split a huge training table across workers by rows or by columns, why communication and locality matter more than compute, and how the smaller-child histogram trick and a ring all-reduce cost model decide the time of each tree level."
 tags: [bits, ml-system-optimization]
 ---
 
+import Infographic from '@site/src/components/Infographic';
+
 **In one line.** At billions of records the question is no longer how fast a worker computes but where the data lives and how much must travel, and splitting by rows or by columns, with the histogram trick, decides that.
 
 :::note Source and status
 - Class of Prof. Madhusudhanan B, 29 November 2026; the recording is a numbered session of its own on this site (the lecturer's own count may differ).
-- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni) does not contain this material. The chapter follows the recording.
+- Deck `MLSO_Session_5_new.pptx` ("ML System Optimization, Session 5: Parallel Trees and Forests"). The class read slides 5 to 16. This chapter covers slides 9 to 11 (Row vs Column Partitioning, The Histogram Subtraction Trick, Partitioning a Tree Level by Level).
 - Code run with Python 3.12.4 and numpy 2.5.5. The cost model uses the recording's sizes ($10^7$ records, 200 features, 256 bins, 2 classes, 4-byte counts, 32 workers, depth 12, 1 ns per update).
 - The recording says "bandwidth is also defined" and gives no values for the latency $\alpha$ and the bandwidth. The chapter assumes $\alpha = 5\,\mu$s and 10 GB/s; with them the model reproduces the totals the recording quotes, 1.08 s and 0.84 s. This is an assumption.
 - The row-against-column traffic table and the whole-tree total with subtraction are additions marked below.
@@ -54,7 +56,7 @@ tags: [bits, ml-system-optimization]
 | Ring all-reduce | Workers pass partial sums around a ring | 2(P-1) steps |
 | Crossover level | Depth where communication overtakes compute | Level about 9.6 |
 
-## Ten million records, 200 features
+## Row vs Column Partitioning
 
 - Take a table with $10^7$ records and 200 features.
 - It can be partitioned horizontally, by rows, or vertically, by columns.
@@ -83,6 +85,18 @@ tags: [bits, ml-system-optimization]
 - So parallelisation is not only storing. It is using the data effectively to cut the latency.
 
 ### Row against column: what each costs
+
+<Infographic
+  src="/img/bits-mlso-m/s4-row-column-cuts.png"
+  alt="The same data matrix cut two ways: four horizontal blocks of rows, W1 to W4 each n over 4 by d, and four vertical blocks of columns, W1 to W4."
+  caption="Where to look: 1. rows to workers on the left. 2. columns to workers on the right. 3. a row worker can build full histograms; a column worker ranks only its own features."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-row-column-traffic.png"
+  alt="Bars of row-partitioning traffic per level doubling from 0.41 MB at level 0 to 13.11 MB at level 5, against a flat red dashed line of 1.25 MB for the column bitmap."
+  caption="Where to look: 1. the blue bars double each level. 2. the red dashed line stays at 1.25 MB. 3. rows cost more from level 2."
+/>
 
 - Vertical partitioning: the traffic per level is much smaller. Only a small broadcast is needed.
 - Horizontal partitioning: the histograms to exchange grow with the number of nodes, $2^{\ell}$ at level $\ell$.
@@ -183,7 +197,7 @@ print("break-even 2^l = %.2f" % (bitmap / hist_bytes))
 - Continuous features, such as an amount between Rs 10 and Rs 11 or between Rs 10 and Rs 13: the best optimisation, using common sense, is to avoid work.
 - The same ideas apply to edge devices, with massive scale on both sides.
 
-## Avoiding work: the smaller-child histogram trick
+## The Histogram Subtraction Trick
 
 ### The situation
 
@@ -194,6 +208,18 @@ print("break-even 2^l = %.2f" % (bitmap / hist_bytes))
 - Vertical partitioning has lower communication.
 
 ### The relation
+
+<Infographic
+  src="/img/bits-mlso-m/s4-histogram-subtraction.png"
+  alt="A parent histogram of 1,000 samples split into a small child of 300 samples that is built by scanning and a large child of 700 derived as parent minus small, with four example bins and a small tree marking built and derived children."
+  caption="Where to look: 1. only the green 300-sample child is scanned. 2. the orange 700-sample child is parent minus small, bin by bin. 3. in the tree, B is built and D is derived at every split."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-subtraction-rule.png"
+  alt="Rule per split: split done, build the smaller child by scanning its rows, then other equals parent minus built."
+  caption="Where to look: 1. compare the two child sizes. 2. scan only the smaller. 3. derive the larger with d times b times c subtractions."
+/>
 
 $$H_{\text{parent}} = H_{\text{small}} + H_{\text{large}} \qquad\Longrightarrow\qquad H_{\text{large}} = H_{\text{parent}} - H_{\text{small}}$$
 
@@ -246,7 +272,7 @@ for f in [0.5, 0.3, 0.1, 0.01]:
 - If one bucket (one node's histogram) is about 400 KB, sending only the smaller child's histograms cuts the communication by about 50 percent.
 - The price: a histogram needs temporary memory.
 
-## A worked cost problem
+## Partitioning a Tree Level by Level
 
 ### The setting
 
@@ -277,6 +303,12 @@ $$T_{\text{ring}}(m) = 2(P-1)\,\alpha + 2\,\frac{P-1}{P}\,\frac{m}{B}$$
 - At level $\ell$ the volume is $m = 2^{\ell} \times 409\,600$ bytes.
 
 ### The communication crossover
+
+<Infographic
+  src="/img/bits-mlso-m/s4-level-by-level-chart.png"
+  alt="Bar chart per tree level 0 to 11: blue histogram build time constant at 62.5 ms, red all-reduce time doubling per level and crossing blue near level 9.6."
+  caption="Where to look: 1. the flat blue bars at 62.5 ms. 2. the red bars doubling. 3. the crossover near level 9.6."
+/>
 
 - At shallow levels communication is hardly felt.
 - Deeper in the tree it dominates. This is the communication crossover: the depth where communication costs more than compute.

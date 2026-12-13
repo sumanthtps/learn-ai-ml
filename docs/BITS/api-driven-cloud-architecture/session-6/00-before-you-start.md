@@ -28,15 +28,17 @@ This background is written for this site to support the session. It is not class
 
 ```mermaid
 flowchart LR
-  A["1 Contracts, batch<br/>and streaming,<br/>incremental loads,<br/>backfills"] --> B["2 Observability, SLOs,<br/>lineage, containers,<br/>work pools, events"]
-  B --> C["3 Idempotency, retries,<br/>release, secrets,<br/>recovery, readiness"]
+  A["1 Contracts to caching"] --> B["2 Observe, respond,<br/>recover"]
+  B --> C["3 Running pipelines"]
+  C --> D["4 Release and<br/>readiness"]
 ```
 
-| Chapter | Question it answers |
-| --- | --- |
-| [1 · Contracts, batch, streaming and backfills](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill) | What do producer and consumer promise each other, and how do we reprocess only what is wrong? |
-| [2 · Observability, SLOs, lineage and execution](/docs/bits/api-driven-cloud-architecture/session-6/slo-lineage-execution) | How do we know a pipeline is healthy, and where does it run? |
-| [3 · Idempotency, retries, security and release](/docs/bits/api-driven-cloud-architecture/session-6/idempotency-release) | How do we repeat, retry, release and recover safely? |
+| Chapter | Slide titles it follows | Question it answers |
+| --- | --- | --- |
+| [1 · Contracts to caching](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill) | Data Contracts, Schema Evolution, Batch or Streaming, Incremental, Backfills, Idempotent, Retry, Cache | What do producer and consumer promise each other, how do we load and redo only what is needed, and how do we repeat and retry safely? |
+| [2 · Observe, respond, recover](/docs/bits/api-driven-cloud-architecture/session-6/slo-lineage-execution) | Incident Response, SLOs, Lineage, Observe, Disaster Recovery, One Tested Artifact, Containers | How do we know a pipeline is healthy, who is hurt when it breaks, and how do we recover and ship the same thing we tested? |
+| [3 · Running pipelines](/docs/bits/api-driven-cloud-architecture/session-6/running-pipelines) | Cost, Work Pool, Concurrency, Events, Parameters and Config, Secrets, Prefect API | How do we run it cheaply, in the right place, without overload, from the right trigger, with secrets safe? |
+| [4 · Release and readiness](/docs/bits/api-driven-cloud-architecture/session-6/release-and-readiness) | Artifacts, Model Monitoring, Production, CI Gates, Release Strategy, Platform Layers, Capstone, Readiness Review | When is a pipeline ready, and how do we release it safely? |
 
 ## The ideas, one at a time
 
@@ -160,4 +162,4 @@ flowchart LR
 
 ## Start here
 
-Go to [Contracts, batch, streaming and backfills](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill), the first chapter of the session.
+Go to [Contracts to caching](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill), the first chapter of the session.

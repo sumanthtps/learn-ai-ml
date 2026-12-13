@@ -335,3 +335,11 @@ Session 6 by Ram now follows the supplied transcript across five teaching pages,
 Twelve diagrams, two existing labs and five clean Python runs were checked. The notes build and the seven-page desktop and mobile reading checks passed. The four canonical import scripts are absent. Audio, original notebook, chat snippet and timing benchmark remain unavailable. The report records measured results, omissions and sources.
 
 Study tools now share a floating launcher row with Ask AI on chapter pages. Chromium verified opening after scrolling, keyboard dismissal and focus return, notebook and recall-card saves, practice-answer visibility, switching panels, expanded chat and chapter-to-desk navigation at 1360, 390 and 320 pixels. TypeScript and 15 focused tests passed.
+
+## 11 December 2026 · BITS ML System Optimization, Madhusudhanan Session 5
+
+Added `docs/bits/ml-system-optimization/madhusudhanan/session-5/` from the one transcript supplied (class of 6 Dec 2026, shared as a .docx named like a handout). That class taught the postponed fourth deck (`MLSO_Session_4.pptx`): clusters and the alpha-beta model, strong and weak scaling, TPUs and systolic arrays, TPU generations, heterogeneous chips, memory and buses, resource management and parallel kNN. Pages: 00 before you start, 01 to 05 in spoken order, 99 cheat sheet. The decks for sessions 5 (trees and forests, already covered by site Session 4) and 6 (SVM and SGD, the next class) were not turned into pages; the owner asked for one session per transcript.
+
+New labs: MlsomMessageSizeLab, MlsomRidgeLab, MlsomKnnShardLab (maths in mlsomScaleMath.ts, cross-checked in node). Reused MlsoStrongScalingLab, MlsoSystolicLab and MlsoSchedulingLab, and the deck crops in static/img/bits-mlso/s4-*.png (same deck as Chokkalingam's Session 4). Course map updated; Session 4's slide-only kNN section now links to the taught chapter.
+
+Checks: 20 Python blocks run from clean folders with Python 3.9.6, numpy 2.0.2, scikit-learn 1.6.1 (scratch venv); every printed output equals the page text except two timing blocks quoted as ranges. check_mdx OK for all pages; check_links reports no problems in these pages (12 pre-existing broken links in llm-for-gen-ai/session-6-by-ram); 588 Mermaid diagrams parse; tsc clean; pages opened at desktop width with no console errors. Not done: 390 px check, production build.

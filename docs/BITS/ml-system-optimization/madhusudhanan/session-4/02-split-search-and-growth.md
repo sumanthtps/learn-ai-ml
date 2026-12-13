@@ -1,12 +1,14 @@
 ---
 id: bits-mlsom-s4-split-search-growth
-title: "Training One Tree in Parallel: Split Search and Growth Order"
-sidebar_label: "2 · Split search and growth"
+title: "Split Search as a Parallel Prefix Sum, and Level-Wise vs Leaf-Wise Growth"
+sidebar_label: "2 · Split Search and Tree Growth"
 sidebar_position: 2
 slug: /bits/mlso-madhusudhanan/session-4/split-search-and-growth
 description: "How to test many split thresholds by sorting once and keeping cumulative class counts, how Gini impurity scores a split, and why level-wise growth needs far fewer synchronisations than leaf-wise growth."
 tags: [bits, ml-system-optimization]
 ---
+
+import Infographic from '@site/src/components/Infographic';
 
 import MlsomSplitScanLab from '@site/src/components/viz/MlsomSplitScanLab';
 
@@ -14,7 +16,7 @@ import MlsomSplitScanLab from '@site/src/components/viz/MlsomSplitScanLab';
 
 :::note Source and status
 - Class of Prof. Madhusudhanan B, 29 November 2026; the recording is a numbered session of its own on this site (the lecturer's own count may differ).
-- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni) holds the entropy, information gain and complexity slides for decision trees; they are in [the final chapter](/docs/bits/mlso-madhusudhanan/session-4/slides-kmeans-svm-gd-cnn). The split-scan and synchronisation material below is from the recording.
+- Deck `MLSO_Session_5_new.pptx` ("ML System Optimization, Session 5: Parallel Trees and Forests"). The class read slides 5 to 16. This chapter covers slides 7 and 8 (Split Search as a Parallel Prefix Sum, Level-Wise vs Leaf-Wise Growth).
 - Code run with Python 3.12.4 and numpy 2.5.5. The six transactions and their labels are an illustrative set built from the spoken label string `110100`; the amounts are chosen for the site.
 - The lab `MlsomSplitScanLab` and its maths module were type-checked with `npx tsc --noEmit`. The page was not opened in a browser.
 - Not verified: the ring all-reduce constant ($\alpha = 5$ microseconds) is an assumption.
@@ -49,7 +51,7 @@ import MlsomSplitScanLab from '@site/src/components/viz/MlsomSplitScanLab';
 | Synchronisation | Workers agree before the next step | One all-reduce |
 | Utilisation | Share of compute doing useful work | Aim near 90% |
 
-## Which threshold? The fraud example
+## Split Search as a Parallel Prefix Sum
 
 - A fraudulent transaction may be spotted by a threshold on the amount.
 - Candidate thresholds: Rs 10,000, Rs 50,000, Rs 75,000.
@@ -58,6 +60,24 @@ import MlsomSplitScanLab from '@site/src/components/viz/MlsomSplitScanLab';
 - This is exactly what the tree learner does.
 
 ### The cumulative class count
+
+<Infographic
+  src="/img/bits-mlso-m/s4-split-scan-example.png"
+  alt="Six samples sorted by x with labels 1, 1, 0, 1, 0, 0 and running class-1 counts 1, 2, 2, 3, 3, 3, and a table of the weighted Gini after k = 2, 3 and 4."
+  caption="Where to look: 1. the top row of labels. 2. the running count below it, one scan. 3. the table: cuts after k = 2 and 4 halve the parent's Gini of 0.5 to 0.250."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-split-scan-steps.png"
+  alt="Three steps of a parallel scan: local scans of n over P, a scan of block totals in log P, then adding offsets in n over P."
+  caption="Where to look: 1. each processor scans its own block. 2. one short scan of the block totals. 3. each block adds its offset."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-split-scan-features.png"
+  alt="Feature 1 to feature d each scanned independently, one per worker or thread block."
+  caption="Where to look: 1. every feature has its own scan. 2. each gives its best threshold. 3. a maximum over d candidates picks the split."
+/>
 
 $$N_c(k) = \sum_{i=1}^{k} \mathbf{1}\,[\,y_i = c\,]$$
 
@@ -164,9 +184,15 @@ print("sort once then scan: about n log2 n + n = %.1f" % (n * np.log2(n) + n))
 2. Choose labels `1 1 1 0 0 0` and set $k = 3$. The weighted Gini is 0.0000, because both children are pure. A cleanly separable feature gives a perfect split.
 3. Choose labels `1 0 1 0 1 0`. The best value is 0.4000 at $k = 1$ or 5, and $k = 2$ gives 0.5000, no better than the parent. Alternating labels cannot be separated by one threshold.
 
-## Level-wise and leaf-wise growth
+## Level-Wise vs Leaf-Wise Growth
 
 ### Level-wise (depth-wise)
+
+<Infographic
+  src="/img/bits-mlso-m/s4-level-vs-leaf-wise.png"
+  alt="Two trees of seven nodes: level-wise splits all nodes of a level in the same pass (passes 1, 2, 2, 3, 3, 3, 3); leaf-wise splits one best leaf per pass (passes 1 to 7)."
+  caption="Where to look: 1. the left tree needs 3 passes. 2. the right tree needs 7, one per split, and grows lopsided. 3. the bar below: more parallel to the left, lower training loss per leaf to the right."
+/>
 
 - Level-wise growth is also called depth-wise.
 - It processes all eligible nodes at one depth before moving to the next.
@@ -194,6 +220,12 @@ flowchart TB
 ```
 
 ### The synchronisation challenge
+
+<Infographic
+  src="/img/bits-mlso-m/s4-sync-latency.png"
+  alt="Bars of synchronisation latency for 256 leaves on 32 workers: level-wise 8 times 0.31 ms = 2.5 ms, leaf-wise 255 times 0.31 ms = 79 ms."
+  caption="Where to look: 1. the short green level-wise bar, 2.5 ms. 2. the long red leaf-wise bar, 79 ms. 3. this is pure latency, before any data moves."
+/>
 
 - Now comes the challenge: how do the workers synchronise?
 - Assume a complete, balanced binary tree with $L$ leaves and one synchronisation per growth step.

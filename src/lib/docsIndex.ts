@@ -74,7 +74,18 @@ export function sectionOf(doc: IndexedDoc): DocSection {
   );
 }
 
-type PluginData = {docs?: IndexedDoc[]; count?: number; stages?: StageSummary[]};
+export type CoursePart = {title: string; permalink: string; minutes: number | null};
+export type CourseLecture = {key: string; label: string; overview: string | null; revision: string | null; questions: string | null; parts: CoursePart[]};
+export type CourseSession = {number: number; title: string; lectures: CourseLecture[]};
+export type CourseExtra = {key: string; label: string; permalink: string; count: number};
+export type Course = {id: string; title: string; code: string | null; description: string; permalink: string | null; sessions: CourseSession[]; extras: CourseExtra[]};
+
+type PluginData = {docs?: IndexedDoc[]; count?: number; stages?: StageSummary[]; courses?: Course[]};
+
+export function useCourses(): Course[] {
+  const data = usePluginData('learn-index') as PluginData | undefined;
+  return data?.courses ?? [];
+}
 
 export function useDocsIndex(): IndexedDoc[] {
   const data = usePluginData('learn-index') as PluginData | undefined;

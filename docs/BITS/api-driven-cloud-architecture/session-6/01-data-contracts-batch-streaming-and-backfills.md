@@ -1,41 +1,55 @@
 ---
 id: bits-api-s6-contracts-batch-backfill
-title: "Data Contracts, Batch and Streaming, Incremental Loads and Backfills"
-sidebar_label: "1 · Contracts, incremental loads, backfills"
+title: "Contracts, batch or streaming, incremental loads, backfills, idempotency, retries and caching"
+sidebar_label: "1 · Contracts to caching"
 sidebar_position: 1
 slug: /bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill
-description: "How data contracts, batch and micro-batch processing, watermarks, partitions, backfills and selective retries keep a production data pipeline reliable, with runnable stand-in code and a backfill lab."
-tags: [bits, api]
+description: "The session 6 deck in order: the workflow recap, data contracts, schema evolution, batch or streaming, incremental loads, partitions and backfills, idempotent tasks, retrying the right failures and caching, with runnable code and two labs."
+tags: [bits, api, dataops, reliability]
 ---
 
-import Infographic from '@site/src/components/Infographic';
 import BitsBackfillLab from '@site/src/components/viz/BitsBackfillLab';
+import BitsRetryBackoffLab from '@site/src/components/viz/BitsRetryBackoffLab';
 
-> **Source:** BITS S1-26_AIMLCZG549, class of 5 Dec 2026
+> **Source:** BITS S1-26_AIMLCZG549, class of 5 Dec 2026, Prof. Ankita Karmakar, and the course deck "Lecture 5 and 6".
 
 :::note Source and status
-- This chapter follows the first part of the class meeting of 5 December 2026, in the order of the meeting, and the course deck (Lecture 5 and 6, pages 42 to 45, 46 and 63 to 69).
-- The deck pages are plain bullet lists with no figures, so every diagram here is drawn for this site (Mermaid).
-- Schema evolution is not a separate topic in the meeting. The deck page on it supplies the section marked as added.
-- Each deck bullet that is not part of the meeting is marked in the section that holds it.
-- The Python code uses the standard library, numpy and pandas only. It stands in for Prefect and for a real database: it imitates the behaviour offline and is not the real service.
-- Every printed number below comes from a run on 5 December 2026 with Python 3.12.4, numpy 2.5.5 and pandas 3.1.2.
-- No Prefect, GitHub or cloud account was used. No external web page was opened for this chapter.
-- There was no quiz. A remark about scheduling an online quiz is course logistics and is not part of the notes.
+- This chapter follows the class of 5 December 2026 (API Driven Cloud Native Solutions, contact session 6) and the deck "Lecture 5 and 6".
+- **Headings are the slide titles, in deck order.** Several slides appear twice in the deck, first as a short summary and again, later, in more detail. Each such title is one section here, marked with both slide numbers, and holds what was said both times.
+- The deck pages are text bullets with no figures, so every diagram here was drawn for this site.
+- The Python code uses the standard library, numpy and pandas only. It stands in for Prefect and a real database. It imitates the behaviour offline and is not the real service.
+- The labs were type-checked and their numbers cross-checked against the Python runs. They were not opened in a browser for this chapter.
+- There was no quiz. The practice questions are written for this site.
 :::
 
-**In one line.** A reliable production pipeline agrees on the shape of its data, reads only what is new, splits its work into partitions so one bad day can be redone alone, and retries only the failures that a retry can fix.
+**In one line.** A reliable production pipeline agrees on the shape of its data, reads only what is new, keeps its work in partitions so one bad day can be redone alone, makes every task safe to repeat, and retries only the failures a retry can fix.
 
 :::tip Before you start
 - You know what a data pipeline and DataOps are: [DataOps in depth](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth).
 - You know what a flow and a task are in Prefect: [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration).
 - You know the parts of a GitHub Actions workflow: [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architecture/session-5/ci-cd-for-data-pipelines).
-- Reading time about 35 minutes, plus 15 minutes for the code and the lab.
-- After this chapter you can write a data contract and check a record against it.
-- You can say when to use batch, micro-batch or streaming.
-- You can load a table incrementally with a watermark and a stable key, and backfill one partition without duplicating rows.
-- You can sort a failure into one that a retry can fix and one that needs an owner.
+- Reading time about 60 minutes, plus 30 minutes for the code and the labs.
+- After this chapter you can:
+  - write a data contract and check a record against it;
+  - choose batch, micro-batch or streaming from a latency need;
+  - load a table incrementally and backfill one partition without duplicating rows;
+  - make a task idempotent, retry it with backoff, and cache it with a safe key.
 :::
+
+## In this chapter
+
+| Section |
+| --- |
+| Typical GitHub Actions: workflow structure |
+| Data Contracts Prevent Breakage |
+| Plan for Schema Evolution |
+| Choosing Batch or Streaming |
+| Process Data Incrementally |
+| Partition for Safer Backfills |
+| Make Every Task Idempotent |
+| Retry the Right Failures |
+| Cache with Clear Invalidation |
+
 
 ## In 30 seconds
 
@@ -96,7 +110,9 @@ A shop loads 15 daily partitions. Day `d` holds `100 + 10 * ((3d) mod 7)` rows, 
 5. Backfill with an append instead. The 350 rows are added on top of 1880, so the table holds 2230 rows. That is 280 too many: 110 extra from day 5, 70 from day 6 and 100 from day 7.
 6. In words: a redo is safe only if running it twice gives the same table as running it once. The code and the lab reproduce 350, 1950, 1880, 2230 and 280.
 
-## The opening: where the course stands
+## Where the session starts
+
+*Opening of the class*
 
 - The previous class ended with GitHub Actions.
 - This class covers how to deploy, manage, monitor and maintain reliable production data pipelines, using DataOps, Prefect and GitHub Actions.
@@ -108,7 +124,8 @@ A shop loads 15 daily partitions. Day `d` holds `100 + 10 * ((3d) mod 7)` rows, 
 The transcript renders Prefect as "perfect", MLflow as "Ml flow", DataOps as "day tops" and data pipelines as "data grid pipelines". The notes use the correct names.
 :::
 
-## Recap: the parts of a GitHub Actions workflow
+
+## Typical GitHub Actions: workflow structure
 
 Full treatment: [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architecture/session-5/ci-cd-for-data-pipelines). Here is the recap of the terms, in the order they were repeated.
 
@@ -145,7 +162,8 @@ flowchart LR
 - Look at the two jobs that start side by side: they run in parallel.
 - The deploy job waits for both, so a failed test stops the release.
 
-## Data contracts
+
+## Data Contracts Prevent Breakage
 
 - A **data contract** is an agreement between a producer and a consumer about the structure, the quality and the meaning of data.
 - Why it is needed: suppose a service produces JSON like this.
@@ -190,198 +208,13 @@ The deck holds more contract practice than the meeting covered. These bullets co
 - Notify both producers and consumers when validation fails.
 :::
 
-### Schema evolution
+### Contract: more than a schema
 
-:::note Added for this site
-A rename and a type change are the two examples of breakage above. The rules for changing a schema safely come from the deck page on schema evolution.
-:::
+- A data contract describes not only the schema.
+- It also says when the data is expected to become available.
+- It needs data quality checks, and it covers timeliness, completeness and consistency.
 
-- A schema changes over time, so plan for it.
-- Add optional fields without breaking existing consumers.
-- Never change the meaning of an existing field silently.
-- Deprecate a field before you remove it.
-- Keep compatibility rules for readers and writers.
-- Test old and future schema versions.
-- Record the schema version with every published dataset.
-- The two examples above are both breaking: a rename removes the old name, and a type change breaks the consumer's parser.
-
-## Batch processing and stream processing
-
-- There are two main ways to process data: batch processing and stream processing.
-- **Batch processing** collects data over a period and processes it together, in batches.
-  - Example: an organisation collects all transactions of a day and generates a report at midnight.
-  - It suits payroll, daily reports, monthly billing and periodic model training.
-- **Stream processing** processes data continuously, as each event arrives.
-  - Example: a bank analyses each credit card transaction to decide whether it is legitimate or fraudulent.
-  - It suits IoT sensor monitoring and real-time recommendations.
-- **Micro-batch** sits between batch and stream.
-  - The system does not process every single event.
-  - It processes a small group of events every few seconds or minutes.
-  - Batches are of short intervals, for example a dashboard that shows data minute by minute.
-- Latency, the delay before a result:
-  - Batch has the highest latency.
-  - Stream has the lowest, because events are processed as they arrive.
-  - Micro-batch is in between.
-- Whether to use batch, stream or micro-batch must be chosen from the business requirement.
-
-```mermaid
-flowchart LR
-  E["Events arrive<br/>all day"] --> B["Batch<br/>one run per day<br/>(highest latency)"]
-  E --> M["Micro-batch<br/>one run per minute<br/>(in between)"]
-  E --> S["Stream<br/>one run per event<br/>(lowest latency)"]
-```
-
-- Each lane reads the same events. Only the size of the group that is processed together differs.
-
-:::note Added for this site
-The deck adds three points about the choice.
-- Latency requirements should drive the architecture.
-- Streaming adds state, ordering, replay and monitoring complexity.
-- Use the simplest design that meets the business need.
-:::
-
-## Incremental processing
-
-- **Incremental processing** processes only newly added or modified data, instead of the whole dataset each time.
-- Example: there are 10,000 records and 10 of them are new. Only those 10 are processed.
-- This reduces computation cost, execution time and unnecessary database scans.
-- A **watermark** is a marker that shows how far the pipeline has successfully processed the data.
-  - It is a timestamp such as year, month, day, hour, minute and second.
-  - The next run retrieves only the records after the last processed timestamp.
-- **Stable keys** identify existing records, for example a transaction ID.
-  - Updates can then be merged without creating duplicates.
-  - That operation is an **upsert**: update if the record exists, insert if it does not.
-- A **checkpoint** records the progress of the pipeline.
-  - Suppose the pipeline reads 10,000 records but crashes while writing them.
-  - If the checkpoint was already updated, those records are skipped in the next execution.
-  - So the checkpoint must be updated only after the processed data has been successfully published.
-- **Late-arriving and corrected data** must be planned for.
-  - A transaction generated yesterday may arrive today.
-  - The pipeline should check a recent time window and also check for duplicate records using the stable keys.
-- The flow of an incremental run is fixed.
-  1. Read the new data.
-  2. Process it.
-  3. Publish it.
-  4. Once publishing has succeeded, update the checkpoint.
-
-```mermaid
-flowchart LR
-  R["1. Read new data<br/>(after the watermark)"] --> P["2. Process"]
-  P --> U["3. Publish<br/>(upsert on stable key)"]
-  U --> K["4. Update checkpoint<br/>(only after success)"]
-  X["Crash before step 4"] -.-> R
-```
-
-- Look at the dotted arrow: a crash before the checkpoint moves means the next run starts from the old checkpoint and reads the same records again.
-- That is safe only because step 3 is an upsert.
-
-:::note Added for this site
-The deck adds one point: test restart behaviour before production deployment. The code below does it with a crash at record 6000.
-:::
-
-## Partitions for safer backfills
-
-- **Partitioning** divides a large dataset into smaller logical sections.
-  - The split can be by a key, by date, by region or by department.
-- Example: sales data for 15 days, the 1st to the 15th. Partition the data by date.
-- **Backfilling** processes or reprocesses historical data.
-  - Example: some calculation was wrong for the 5th, 6th and 7th.
-  - Without partitioning the entire month's data has to be reprocessed.
-  - With partitioning only those dates are processed.
-- Advantages of partitioning:
-  - Selective recovery: only the dates with errors are processed again.
-  - Parallel processing.
-  - Lower computational cost.
-- Downstream transformations that depend on date-partitioned data should preserve those date boundaries.
-- Do not make partitions very small: managing tiny files or partitions is an overhead.
-- Incremental processing against backfilling:
-  - Incremental processing handles new or changed data.
-  - Backfilling handles missing or incorrect data.
-
-```mermaid
-flowchart LR
-  subgraph Month["Sales data, days 1 to 15"]
-    D1["Days 1 to 4<br/>(good)"] --> D2["Days 5, 6, 7<br/>(error)"] --> D3["Days 8 to 15<br/>(good)"]
-  end
-  D2 --> BF["Backfill<br/>only days 5 to 7"]
-```
-
-- Only the middle block is redone. The rest of the month is left alone.
-
-:::note Added for this site
-The deck adds these partition practices.
-- Keep partition boundaries consistent across the pipeline stages.
-- Run independent partitions in parallel when it is safe.
-- Validate totals before you replace published outputs.
-:::
-
-## Retrying write failures
-
-- A pipeline should not retry every type of failure automatically.
-- Errors fall into groups.
-  - **Transient**: a temporary network error, an API rate limit, a server that is briefly unavailable. Retrying makes the error go away.
-  - **Data quality**: null values or an invalid schema. Validate and correct the data.
-  - **Code defect**: for example a division by zero, a deterministic exception or an incorrect transformation. Fix the code.
-  - **Capacity**: out-of-memory, when memory use is too high. Adjust the resources.
-  - **Dependency**: for example an upstream dataset is missing, so the downstream pipelines fail. Investigate, and have alerts.
-- Transient failures are temporary and may disappear without any change in the code.
-- Permanent failures continue until something is corrected.
-- Example: `result = 10 / 0` fails every time. Even ten retries will not solve it, so the code must be fixed.
-- Retry the temporary failures. Escalate permanent failures to the responsible owner.
-
-```mermaid
-flowchart TD
-  F["A task fails"] --> Q{"What kind<br/>of failure?"}
-  Q -->|"transient"| T["Retry"]
-  Q -->|"data quality"| D["Validate and correct data"]
-  Q -->|"code defect"| C["Fix the code"]
-  Q -->|"capacity"| A["Adjust resources"]
-  Q -->|"dependency"| I["Investigate, alert"]
-```
-
-- Only the top branch loops back to run the task again. Every other branch ends with a person or a change.
-
-:::note Added for this site
-The deck page on retries in the expanded section adds: use exponential backoff and a maximum retry count, set timeouts, and capture the final error with run context. Those are taught with the retry lab in [the third chapter](/docs/bits/api-driven-cloud-architecture/session-6/idempotency-release).
-:::
-
-## Reader question: where in a pipeline does a retry apply?
-
-The question, as a reader would ask it: which part of the course do retries and failure handling belong to?
-
-- They belong to workflow orchestration in DataOps. This chapter treats them there.
-- The same issues appear in a DataOps pipeline and in an MLflow pipeline.
-- In Prefect you also configure failure handling and recovery.
-- A data pipeline has these stages: ingestion, validation, transformation, analysis or ML, and publication.
-- A retry can be set at any appropriate task, if the failure is temporary: a network error, an API rate limit, or a server that is briefly unavailable.
-- So all five stages can use retry for transient failures.
-
-## Reader question: a practical example of micro-batch
-
-The question: can you give a practical use case for micro-batch?
-
-- Take an e-commerce platform that receives 10,000 orders a minute.
-- Management wants the sales revenue, the order count and the product demand every minute.
-- Instead of processing every order alone, the system collects orders for 60 seconds and processes them as one micro-batch.
-- Each window is a batch: for example batch 1 at 10:01, batch 2 at 10:02, batch 3 at 10:03.
-- The windows may hold different counts, for example 1000, 800 and 2000 orders.
-- Each micro-batch validates, cleans and aggregates its orders, then updates the sales dashboard.
-- Why it is useful:
-  - The result is very near to real time.
-  - Immediate processing of every single event is not needed.
-  - The overhead is lower, and the latency is low compared with batch processing.
-- Other real uses: a stock market dashboard, IoT devices, smart city monitoring, and trending topics on social media.
-- A stock view that summarises performance over 15 days, one month, three months, six months and one year is built by processing in batches.
-
-:::note Correction
-The question names "mixed chunking"; the topic is micro-batch. The counts in the example are per-window illustrations: they do not add up to 10,000 orders a minute, so read them as sample windows. The long-range stock summaries are windowed batch aggregates. The live minute-level dashboard is the micro-batch case.
-:::
-
-## Code you can run
-
-Create a virtual environment, install `numpy` and `pandas`, and save each block as its own file. Every block is self-contained. None of them contacts a network or an account.
-
-### Stage 1: a data contract in three steps
+### Code, stage 1: a data contract in three steps
 
 First the smallest version: check that each field exists and has the right type. The first record is good. The second has a renamed key and a string age.
 
@@ -530,7 +363,33 @@ good under v2 -> rejected at ingestion, contract v2: ['country']
 - `ingest` and `publish` use the same `validate` function. The two boundaries share one set of rules.
 - `contracts["v1"]` and `contracts["v2"]` hold two versions side by side.
 
-### Stage 2: schema evolution, safe against breaking
+
+## Plan for Schema Evolution
+
+:::note Added for this site
+A rename and a type change are the two examples of breakage above. The rules for changing a schema safely come from the deck page on schema evolution.
+:::
+
+- A schema changes over time, so plan for it.
+- Add optional fields without breaking existing consumers.
+- Never change the meaning of an existing field silently.
+- Deprecate a field before you remove it.
+- Keep compatibility rules for readers and writers.
+- Test old and future schema versions.
+- Record the schema version with every published dataset.
+- The two examples above are both breaking: a rename removes the old name, and a type change breaks the consumer's parser.
+
+- Schema evolution means managing changes to the structure of data over time, without breaking existing consumers.
+- Example: a JSON record has customer id, name and age. The organisation wants one more field, city.
+- Adding a field is a compatible change, provided it does not break the existing consumers.
+- That gives breaking and non-breaking changes.
+- A **semantic change** alters the meaning with no change in the shape.
+- Example: a salary field first meant monthly salary. The producer starts sending annual salary.
+- The field name and the data type stay the same, but the meaning changed. That is a semantic breaking change, and it is very difficult to detect.
+- **Backward compatibility**: the new reader can understand old data.
+- **Forward compatibility**: the old reader can understand new data.
+
+### Code, stage 2: schema evolution, safe against breaking
 
 This function labels each change from version 1 as compatible or breaking, using the rules in the schema evolution section.
 
@@ -584,7 +443,71 @@ age int to str
 - Each field maps to `(type, required)`. The `required` flag is what separates a safe addition from an unsafe one.
 - `{**v1, "country": ...}` copies version 1 and adds one field.
 
-### Stage 3: batch, micro-batch and stream, measured
+
+## Choosing Batch or Streaming
+
+- There are two main ways to process data: batch processing and stream processing.
+- **Batch processing** collects data over a period and processes it together, in batches.
+  - Example: an organisation collects all transactions of a day and generates a report at midnight.
+  - It suits payroll, daily reports, monthly billing and periodic model training.
+- **Stream processing** processes data continuously, as each event arrives.
+  - Example: a bank analyses each credit card transaction to decide whether it is legitimate or fraudulent.
+  - It suits IoT sensor monitoring and real-time recommendations.
+- **Micro-batch** sits between batch and stream.
+  - The system does not process every single event.
+  - It processes a small group of events every few seconds or minutes.
+  - Batches are of short intervals, for example a dashboard that shows data minute by minute.
+- Latency, the delay before a result:
+  - Batch has the highest latency.
+  - Stream has the lowest, because events are processed as they arrive.
+  - Micro-batch is in between.
+- Whether to use batch, stream or micro-batch must be chosen from the business requirement.
+
+```mermaid
+flowchart LR
+  E["Events arrive<br/>all day"] --> B["Batch<br/>one run per day<br/>(highest latency)"]
+  E --> M["Micro-batch<br/>one run per minute<br/>(in between)"]
+  E --> S["Stream<br/>one run per event<br/>(lowest latency)"]
+```
+
+- Each lane reads the same events. Only the size of the group that is processed together differs.
+
+:::note Added for this site
+The deck adds three points about the choice.
+- Latency requirements should drive the architecture.
+- Streaming adds state, ordering, replay and monitoring complexity.
+- Use the simplest design that meets the business need.
+:::
+
+### Reader question: a practical example of micro-batch
+
+The question: can you give a practical use case for micro-batch?
+
+- Take an e-commerce platform such as Amazon, which may receive 10,000 orders a minute.
+- Management wants the sales revenue, the order count and the product demand every minute.
+- Instead of processing every order alone, the system collects orders for 60 seconds and processes them as one micro-batch.
+- Each window is a batch: for example batch 1 at 10:01, batch 2 at 10:02, batch 3 at 10:03.
+- The windows may hold different counts, for example 1000, 800 and 2000 orders.
+- Each micro-batch validates, cleans and aggregates its orders, then updates the sales dashboard.
+- Why it is useful:
+  - The result is very near to real time.
+  - Immediate processing of every single event is not needed.
+  - The overhead is lower, and the latency is low compared with batch processing.
+- Other real uses: a stock market dashboard, IoT devices, smart city monitoring, and trending topics on social media.
+- A stock view that summarises performance over 15 days, one month, three months, six months and one year is built by processing in batches.
+
+:::note Correction
+The question names "mixed chunking"; the topic is micro-batch. The counts in the example are per-window illustrations: they do not add up to 10,000 orders a minute, so read them as sample windows. The long-range stock summaries are windowed batch aggregates. The live minute-level dashboard is the micro-batch case.
+:::
+
+- Latency is the delay between an event occurring and its result.
+- A monthly salary calculation accepts high latency, so batch is fine.
+- Real-time fraud detection, or a dashboard that refreshes every minute, needs streaming or micro-batch.
+- For real time, streaming is generally chosen.
+- Streaming is complex, because events arrive continuously. The system must manage state, ordering and duplicate events.
+- Streaming gives low latency.
+
+### Code, stage 3: batch, micro-batch and stream, measured
 
 This run sends 20,000 events at random moments through one day. The wait is the time from arrival until the group they belong to is processed. A seed of 7 makes it repeatable.
 
@@ -623,7 +546,50 @@ stream               mean wait      0.00 s   max wait      0.00 s  (processed on
 - `np.floor(arrivals / window) + 1` finds the window that the event falls in and takes its end time.
 - `ready_at - arrivals` is the wait.
 
-### Stage 4: incremental processing in four steps
+
+## Process Data Incrementally
+
+- **Incremental processing** processes only newly added or modified data, instead of the whole dataset each time.
+- Example: there are 10,000 records and 10 of them are new. Only those 10 are processed.
+- This reduces computation cost, execution time and unnecessary database scans.
+- A **watermark** is a marker that shows how far the pipeline has successfully processed the data.
+  - It is a timestamp such as year, month, day, hour, minute and second.
+  - The next run retrieves only the records after the last processed timestamp.
+- **Stable keys** identify existing records, for example a transaction ID.
+  - Updates can then be merged without creating duplicates.
+  - That operation is an **upsert**: update if the record exists, insert if it does not.
+- A **checkpoint** records the progress of the pipeline.
+  - Suppose the pipeline reads 10,000 records but crashes while writing them.
+  - If the checkpoint was already updated, those records are skipped in the next execution.
+  - So the checkpoint must be updated only after the processed data has been successfully published.
+- **Late-arriving and corrected data** must be planned for.
+  - A transaction generated yesterday may arrive today.
+  - The pipeline should check a recent time window and also check for duplicate records using the stable keys.
+- The flow of an incremental run is fixed.
+  1. Read the new data.
+  2. Process it.
+  3. Publish it.
+  4. Once publishing has succeeded, update the checkpoint.
+
+```mermaid
+flowchart LR
+  R["1. Read new data<br/>(after the watermark)"] --> P["2. Process"]
+  P --> U["3. Publish<br/>(upsert on stable key)"]
+  U --> K["4. Update checkpoint<br/>(only after success)"]
+  X["Crash before step 4"] -.-> R
+```
+
+- Look at the dotted arrow: a crash before the checkpoint moves means the next run starts from the old checkpoint and reads the same records again.
+- That is safe only because step 3 is an upsert.
+
+:::note Added for this site
+The deck adds one point: test restart behaviour before production deployment. The code below does it with a crash at record 6000.
+:::
+
+- Incremental processing gives a safe restart behaviour.
+- Say a pipeline has processed up to record 1000. Records 1001 to 2000 are then processed as new data.
+
+### Code, stage 4: incremental processing in four steps
 
 Start with the example above: 10,000 old records and 10 new ones. A full reload reads everything. A watermark reads only the new rows.
 
@@ -794,7 +760,50 @@ run 3 read 3 store {1: 100, 2: 200, 3: 75, 4: 40}
 - `max(state["checkpoint"], ...)` stops the checkpoint from ever moving backwards.
 - `store[row.transaction_id] = row.amount` is the upsert.
 
-### Stage 5: partitions and backfills
+
+## Partition for Safer Backfills
+
+- **Partitioning** divides a large dataset into smaller logical sections.
+  - The split can be by a key, by date, by region or by department.
+- Example: sales data for 15 days, the 1st to the 15th. Partition the data by date.
+- **Backfilling** processes or reprocesses historical data.
+  - Example: some calculation was wrong for the 5th, 6th and 7th.
+  - Without partitioning the entire month's data has to be reprocessed.
+  - With partitioning only those dates are processed.
+- Advantages of partitioning:
+  - Selective recovery: only the dates with errors are processed again.
+  - Parallel processing.
+  - Lower computational cost.
+- Downstream transformations that depend on date-partitioned data should preserve those date boundaries.
+- Do not make partitions very small: managing tiny files or partitions is an overhead.
+- Incremental processing against backfilling:
+  - Incremental processing handles new or changed data.
+  - Backfilling handles missing or incorrect data.
+
+```mermaid
+flowchart LR
+  subgraph Month["Sales data, days 1 to 15"]
+    D1["Days 1 to 4<br/>(good)"] --> D2["Days 5, 6, 7<br/>(error)"] --> D3["Days 8 to 15<br/>(good)"]
+  end
+  D2 --> BF["Backfill<br/>only days 5 to 7"]
+```
+
+- Only the middle block is redone. The rest of the month is left alone.
+
+:::note Added for this site
+The deck adds these partition practices.
+- Keep partition boundaries consistent across the pipeline stages.
+- Run independent partitions in parallel when it is safe.
+- Validate totals before you replace published outputs.
+:::
+
+- Take sales data partitioned by year, then month, then day. Say 2 December 2026 is corrupted.
+- The pipeline processes only that date instead of the full year. That is a partition for a safer backfill.
+- **Parallel backfill**: worker 1 takes 1 December, worker 2 takes 2 December, worker 3 takes 3 December. If the days are independent, they run at once.
+- If a partition depends on the previous day's closing balance, parallel runs give incorrect results.
+- Parallelise only the partitions whose dependencies permit it.
+
+### Code, stage 5: partitions and backfills
 
 First the cost. The rows per day follow the toy rule of the worked example. The code compares a redo of the whole month with a redo of days 5 to 7.
 
@@ -922,7 +931,203 @@ blocked: total mismatch 280 != 350, keep old output
 - `{**published, **candidate}` keeps every old partition and replaces only the rebuilt ones.
 - Raising `ValueError` before any change is what keeps the published table safe.
 
-### Stage 6: retry only the right failures
+### Lab: partitioned loads, a failure and a backfill
+
+<BitsBackfillLab />
+
+Defaults reproduce the worked example: with a failure on day 6 the table stops at 1880 rows, and an overwrite backfill of days 5 to 7 brings it to 1950.
+
+**What each control does.**
+- Play, Step and Reset move through 15 daily loads and then through the backfill, one partition per step.
+- Failing day picks the day whose load stops halfway. None gives a clean first run.
+- Write mode chooses overwrite by key (idempotent) or append (naive).
+- Checkpoint chooses whether the watermark moves after publish or before the write.
+- Backfill from and backfill to set the range of days that are re-run.
+- The table view lists expected rows, stored rows and status for each day.
+
+**Try it yourself.**
+1. Leave the defaults and press Play to the end. After day 15 the total is 1880, which is 70 short. After the backfill it is 1950, a difference of 0.
+2. Switch the write mode to append and play again. The total ends at 2230, a difference of 280. Days 5 and 7 turn violet (duplicated) and day 6 holds 210 rows instead of 140.
+3. Switch the checkpoint to before write and step to day 15. The watermark sits at day 15 and the next run starts at day 16, so an incremental run never revisits day 6. With after publish the watermark sits at day 5 and the next run starts at day 6.
+4. Set the failing day to none, keep append, and backfill days 5 to 7. The total ends at 2300: the clean 1950 plus the 350 appended. Then set the range to 1 to 15 with overwrite: the backfill re-reads 1950 rows, the whole month, which is what no partitioning would cost.
+
+
+## Make Every Task Idempotent
+
+- Idempotency means that executing an operation multiple times produces the same final result as executing it once.
+- Example: a pipeline inserts a transaction of 1000 into a database. With no uniqueness constraint, five runs create five duplicate records.
+- The fix is a unique transaction id and an upsert operation.
+- That is what makes the task idempotent.
+
+:::note Correction
+The operation is an upsert (update or insert), sometimes misheard as "absurd".
+:::
+
+From the deck:
+
+- Repeated execution should produce the same intended result.
+- Use deterministic keys for inserts and updates.
+- Write outputs to temporary locations before atomic publication.
+- Separate side effects from pure transformations.
+- Record external requests, to avoid duplicate actions.
+- Verify safe reruns during failure testing.
+
+```mermaid
+sequenceDiagram
+  participant T as Task
+  participant S as Staging area
+  participant P as Published output
+  T->>S: write new result
+  Note over S: a crash here leaves P untouched
+  T->>P: swap in the staged result in one step
+```
+
+### Worked example: five runs of one insert
+
+1. The task inserts `{txn_id: T1001, amount: 1000}`.
+2. Run it 5 times with a plain append. The table holds 5 rows, and the money is counted 5 times.
+3. Run it 5 times with an upsert keyed on `txn_id`. The first run inserts and the other four update the same row. The table holds 1 row.
+4. A correction to 1200 is one more upsert. Still 1 row, now with 1200.
+
+In words: the key decides what "the same record" means, so repeating the work lands on the same record.
+
+### Code, idempotency stage 1, the naive insert
+
+This stage shows the damage. A plain append run 5 times.
+
+```python
+table = []
+
+def insert_naive(row):
+    table.append(row)
+
+for run in range(5):
+    insert_naive({"txn_id": "T1001", "amount": 1000})
+
+print("naive, 5 runs:", len(table))
+```
+
+**Reading the output.**
+
+- It prints `naive, 5 runs: 5`. One real transaction became 5 rows.
+- A correct idempotent version must print 1.
+
+**Line by line.**
+
+- `table.append(row)` has no check. Every call adds, so the result depends on how many times the task ran.
+
+### Code, idempotency stage 2, an upsert on a key
+
+This stage adds one idea: the row is stored under its transaction id.
+
+```python
+store = {}
+
+def upsert(row):
+    existed = row["txn_id"] in store
+    store[row["txn_id"]] = row
+    return "updated" if existed else "inserted"
+
+results = [upsert({"txn_id": "T1001", "amount": 1000}) for run in range(5)]
+
+print("upsert, 5 runs:", len(store))
+print(results)
+
+upsert({"txn_id": "T1001", "amount": 1200})
+print("after a correction:", len(store), store["T1001"]["amount"])
+```
+
+**Reading the output.**
+
+- `upsert, 5 runs: 1`, and the list is `['inserted', 'updated', 'updated', 'updated', 'updated']`.
+- The correction keeps one row and changes the amount: `after a correction: 1 1200`.
+
+**Line by line.**
+
+- `store[row["txn_id"]] = row` is the key detail. Assigning to the same key replaces the value, so no duplicate can appear.
+
+### Code, idempotency stage 3, write elsewhere, then publish in one step
+
+This stage adds the deck's rule: write to a temporary place, then publish atomically (all at once or not at all).
+
+```python
+published = {"day": "2026-12-04", "rows": [1, 2, 3]}
+
+def build(day, crash_at=None):
+    staging = []
+    for i in range(1, 6):
+        if crash_at == i:
+            raise RuntimeError("worker died")
+        staging.append(i)
+    return {"day": day, "rows": staging}
+
+def run(day, crash_at=None):
+    global published
+    try:
+        staging = build(day, crash_at)
+    except RuntimeError as err:
+        print("failed:", err, "| published still:", published["rows"])
+        return
+    published = staging
+    print("published:", published["rows"])
+
+run("2026-12-05", crash_at=3)
+run("2026-12-05")
+run("2026-12-05")
+```
+
+**Reading the output.**
+
+- The crash prints `failed: worker died | published still: [1, 2, 3]`. The consumers never saw half a result.
+- The two clean runs both print `published: [1, 2, 3, 4, 5]`. The second run changes nothing, which is idempotency at the output level.
+
+**Line by line.**
+
+- `published = staging` is the single swap. The work happens in `staging`, so a failure before this line costs nothing.
+
+
+## Retry the Right Failures
+
+- A pipeline should not retry every type of failure automatically.
+- Errors fall into groups.
+  - **Transient**: a temporary network error, an API rate limit, a server that is briefly unavailable. Retrying makes the error go away.
+  - **Data quality**: null values or an invalid schema. Validate and correct the data.
+  - **Code defect**: for example a division by zero, a deterministic exception or an incorrect transformation. Fix the code.
+  - **Capacity**: out-of-memory, when memory use is too high. Adjust the resources.
+  - **Dependency**: for example an upstream dataset is missing, so the downstream pipelines fail. Investigate, and have alerts.
+- Transient failures are temporary and may disappear without any change in the code.
+- Permanent failures continue until something is corrected.
+- Example: `result = 10 / 0` fails every time. Even ten retries will not solve it, so the code must be fixed.
+- Retry the temporary failures. Escalate permanent failures to the responsible owner.
+
+```mermaid
+flowchart TD
+  F["A task fails"] --> Q{"What kind<br/>of failure?"}
+  Q -->|"transient"| T["Retry"]
+  Q -->|"data quality"| D["Validate and correct data"]
+  Q -->|"code defect"| C["Fix the code"]
+  Q -->|"capacity"| A["Adjust resources"]
+  Q -->|"dependency"| I["Investigate, alert"]
+```
+
+- Only the top branch loops back to run the task again. Every other branch ends with a person or a change.
+
+:::note Added for this site
+The deck page on retries in the expanded section adds: use exponential backoff and a maximum retry count, set timeouts, and capture the final error with run context. Those are taught below, with the retry lab.
+:::
+
+### Reader question: where in a pipeline does a retry apply?
+
+The question, as a reader would ask it: which part of the course do retries and failure handling belong to?
+
+- They belong to workflow orchestration in DataOps. This chapter treats them there.
+- The same issues appear in a DataOps pipeline and in an MLflow pipeline.
+- In Prefect you also configure failure handling and recovery.
+- A data pipeline has these stages: ingestion, validation, transformation, analysis or ML, and publication.
+- A retry can be set at any appropriate task, if the failure is temporary: a network error, an API rate limit, or a server that is briefly unavailable.
+- So all five stages can use retry for transient failures.
+
+### Code, stage 6: retry only the right failures
 
 A function sorts an error into a kind. Only transient errors are retried, up to a limit. The code also shows what a blind retry of `10 / 0` does.
 
@@ -1039,25 +1244,314 @@ retries=2: ['ingestion ok after 2', 'validation ok after 1', 'transformation ok 
 - `range(1, retries + 2)` gives the first attempt plus `retries` more.
 - `seen` counts calls per stage so the stand-in fails a fixed number of times, which keeps the run repeatable.
 
-## Lab: partitioned loads, a failure and a backfill
+### Retries: exponential backoff, a maximum and a timeout
 
-<BitsBackfillLab />
+Recap: which failures to retry (transient yes, permanent no) is above in this section and in [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration).
 
-Defaults reproduce the worked example: with a failure on day 6 the table stops at 1880 rows, and an overwrite backfill of days 5 to 7 brings it to 1950.
+```mermaid
+flowchart TB
+  F["A task fails"] --> Q{"Will it disappear<br/>without a change?"}
+  Q -->|"yes: network, rate limit,<br/>service unavailable"| R["Retry with backoff"]
+  Q -->|"no: schema, null, code defect,<br/>missing upstream data"| E["Escalate to the owner"]
+```
+
+- A pipeline should not retry every type of failure.
+- **Exponential backoff** progressively increases the waiting time between retry attempts.
+- Say an API is temporarily unavailable. If you send a request every second, you overload it.
+- Instead, wait for increasing intervals.
+- **Maximum retry count**: it prevents a failed task from retrying indefinitely.
+- **Timeout**: it defines the maximum time a task is allowed to execute.
+
+From the deck:
+
+- Do not retry deterministic code or data-quality failures blindly.
+- Capture the final error with useful run context.
+- Escalate permanent failures to the responsible owner.
+
+### Worked example: the schedule and the chance of success
+
+Small numbers, by hand. These are added for this site.
+
+1. Base delay 1 s, factor 2, at most 5 attempts. There are 4 waits: 1, 2, 4, 8 s.
+2. Worst case, all attempts fail. The total wait is 1 + 2 + 4 + 8 = 15 s.
+3. Say each attempt fails with chance $p = 0.5$, independently.
+4. All 5 attempts fail with chance $0.5^5 = 0.03125$. So the chance of success is $1 - 0.03125 = 0.96875$.
+5. The wait before attempt 2 happens only if attempt 1 failed (chance 0.5). The wait before attempt 3 needs two failures (0.25). So the expected wait is $0.5 \cdot 1 + 0.25 \cdot 2 + 0.125 \cdot 4 + 0.0625 \cdot 8 = 2$ s.
+
+$$P(\text{success}) = 1 - p^{n} \qquad E[\text{wait}] = \sum_{k=1}^{n-1} p^{k}\, d_k$$
+
+In words: more attempts raise the chance of success, and you only pay for a long wait when the earlier attempts have already failed. Here $n$ is the number of attempts and $d_k$ is the delay after the $k$-th failure.
+
+### Code, backoff stage 1, a retry loop that tells transient from permanent
+
+This stage is the smallest working retry. It retries a `ConnectionError`, gives up after the maximum, and adds up the simulated waiting.
+
+```python
+calls = {"n": 0}
+
+def flaky_api(fail_first):
+    calls["n"] += 1
+    if calls["n"] <= fail_first:
+        raise ConnectionError("503 service unavailable")
+    return "ok"
+
+def retry(fn, max_attempts, wait_for):
+    waited = 0
+    for attempt in range(1, max_attempts + 1):
+        try:
+            return fn(), attempt, waited
+        except ConnectionError:
+            if attempt == max_attempts:
+                return "gave up", attempt, waited
+            waited += wait_for(attempt)
+
+print(retry(lambda: flaky_api(2), 5, lambda k: 1))
+calls["n"] = 0
+print(retry(lambda: flaky_api(9), 5, lambda k: 1))
+```
+
+**Reading the output.**
+
+- `('ok', 3, 2)`: success on attempt 3 after 2 s of fixed waiting.
+- `('gave up', 5, 4)`: the service never recovered. Five attempts, then stop, with 4 s waited. This is the maximum retry count at work.
+
+**Line by line.**
+
+- Only `ConnectionError` is caught. A `ValueError` from bad data would pass straight through, which is the "do not retry permanent failures" rule.
+- `wait_for` is a function of the attempt number. The next stage replaces it with a backoff schedule.
+
+### Code, backoff stage 2, the backoff schedule and a cap
+
+This stage adds growth and a cap, and prints three schedules to compare.
+
+```python
+def delays(base, factor, max_attempts, cap=None):
+    out = []
+    for k in range(1, max_attempts):
+        d = base * factor ** (k - 1)
+        out.append(min(d, cap) if cap else d)
+    return out
+
+fixed = delays(1, 1, 5)
+expo = delays(1, 2, 5)
+capped = delays(1, 2, 8, cap=10)
+
+print("fixed", fixed, "total", sum(fixed))
+print("exponential", expo, "total", sum(expo))
+print("capped at 10", capped, "total", sum(capped))
+```
+
+**Reading the output.**
+
+- Fixed: `[1, 1, 1, 1]`, total 4 s.
+- Exponential: `[1, 2, 4, 8]`, total 15 s. The same 5 attempts cost almost four times the waiting, which is the price of being gentle.
+- Capped at 10 with 8 attempts: `[1, 2, 4, 8, 10, 10, 10]`, total 45 s. Without the cap the last delay would be 64 s.
+
+**Line by line.**
+
+- `base * factor ** (k - 1)` gives the delay after the $k$-th failure. With factor 1 it is a fixed delay.
+- `min(d, cap)` stops one delay from growing without limit.
+
+### Code, backoff stage 3, jitter, measured
+
+This stage is added for this site. 1000 clients all fail at the same moment. We count how many retry inside the same tenth of a second.
+
+```python
+import random
+from collections import Counter
+
+def retry_times(base, factor, max_attempts, jitter, rng):
+    t = 0.0
+    times = []
+    for k in range(1, max_attempts):
+        d = base * factor ** (k - 1)
+        if jitter == "full":
+            d = rng.uniform(0, d)
+        elif jitter == "equal":
+            d = d / 2 + rng.uniform(0, d / 2)
+        t += d
+        times.append(t)
+    return times
+
+def herd(jitter, clients=1000, seed=7):
+    rng = random.Random(seed)
+    first = [retry_times(1, 2, 5, jitter, rng)[0] for _ in range(clients)]
+    buckets = Counter(int(t * 10) for t in first)
+    return max(buckets.values()), len(buckets)
+
+for mode in ["none", "equal", "full"]:
+    peak, used = herd(mode)
+    print(mode, "peak retries in one 0.1 s bucket:", peak, "buckets used:", used)
+```
+
+**Reading the output.**
+
+- No jitter: peak 1000 in 1 bucket. Every client hits the service at the same instant, the very overload that backoff was meant to avoid.
+- Equal jitter (half fixed, half random): peak 216 across 5 buckets.
+- Full jitter (random from 0 to the delay): peak 117 across 10 buckets.
+- The chance of success did not change. Jitter spreads the load. It does not make a retry more likely to work.
+
+**Line by line.**
+
+- `rng = random.Random(seed)` fixes the seed, so the numbers repeat.
+- The Amazon article opened on 5 Dec 2026 says the same: random waits keep failed calls from retrying in sync.
+
+### Code, backoff stage 4, the success chance and the expected wait
+
+This stage turns the worked example into a function and tries a bad service.
+
+```python
+def schedule_stats(base, factor, max_attempts, p_fail):
+    delays = [base * factor ** (k - 1) for k in range(1, max_attempts)]
+    success = 1 - p_fail ** max_attempts
+    expected_wait = sum(p_fail ** k * delays[k - 1] for k in range(1, max_attempts))
+    return delays, sum(delays), success, expected_wait
+
+for n in [1, 3, 5, 8]:
+    d, worst, ok, exp = schedule_stats(1, 2, n, 0.5)
+    print(n, "attempts: worst wait", worst, "s, success", round(ok, 5), "expected wait", round(exp, 4))
+
+d, worst, ok, exp = schedule_stats(1, 2, 5, 0.9)
+print("p_fail 0.9, 5 attempts: success", round(ok, 4))
+d, worst, ok, exp = schedule_stats(1, 1, 5, 0.5)
+print("fixed 1 s, 5 attempts: worst", worst, "expected wait", round(exp, 4))
+```
+
+**Reading the output.**
+
+- 1 attempt: success 0.5, no wait. 3 attempts: 0.875, expected wait 1.0 s. 5 attempts: 0.96875, 2.0 s, matching the hand example. 8 attempts: 0.99609, worst wait 127 s.
+- Worst wait explodes (127 s) while the gain is small (0.96875 to 0.99609). That is why a cap and a maximum count both exist.
+- A mostly-failing service (`p_fail` 0.9): 5 attempts succeed only 0.4095 of the time. Retries cannot rescue a service that is down.
+- Fixed 1 s: expected wait 0.9375 s against 2.0 s for backoff, at the same success chance. Backoff is gentler on the server and costlier for the caller.
+
+**Line by line.**
+
+- `p_fail ** k * delays[k - 1]` is the chance that $k$ attempts failed, times the wait that follows.
+
+:::warning Where the formula fails
+- The formula assumes each attempt fails independently.
+- A real outage is correlated: if the service is down for 60 s, five attempts inside 15 s all fail.
+- The measured chance of success on a real service will be lower than the formula says.
+:::
+
+### Code, the lab's numbers
+
+This block reproduces the default numbers of the lab below, so that the page and the lab agree.
+
+```python
+def lab(base, factor, attempts, cap, p_fail, jitter="none"):
+    delays = [min(cap, base * factor ** (k - 1)) for k in range(1, attempts)]
+    mean = {"none": 1.0, "equal": 0.75, "full": 0.5}[jitter]
+    expected = sum(p_fail ** k * mean * d for k, d in enumerate(delays, start=1))
+    return delays, sum(delays), 1 - p_fail ** attempts, expected
+
+for args in [(1, 2, 5, 30, 0.5), (1, 2, 8, 30, 0.5), (1, 2, 8, 10, 0.5), (1, 2, 5, 30, 0.9), (1, 2, 8, 30, 0.9)]:
+    delays, worst, ok, exp = lab(*args)
+    print(args, delays, worst, round(ok, 5), round(exp, 4))
+
+for mode in ["none", "equal", "full"]:
+    print(mode, "expected wait", round(lab(1, 2, 5, 30, 0.5, mode)[3], 4))
+```
+
+**Reading the output.**
+
+- Default: delays `[1, 2, 4, 8]`, worst 15 s, success 0.96875, expected wait 2.0 s.
+- 8 attempts, cap 30: delays `[1, 2, 4, 8, 16, 30, 30]`, worst 91 s, success 0.99609, expected wait 3.2031 s.
+- Cap 10 instead: worst 45 s, expected wait 2.5469 s.
+- `p_fail` 0.9: 5 attempts give 0.40951 and 8 attempts give 0.56953.
+- Jitter changes the expected wait: none 2.0, equal 1.5, full 1.0.
+
+**Line by line.**
+
+- `mean` is the average fraction of the delay that is actually waited: all of it, three quarters, or half.
+
+### Lab: retry delays, jitter and the chance of success
+
+- Press Play to move the clock. Each row is one client, and each dot is one retry.
+- The default numbers (base 1, factor 2, 5 attempts, cap 30, no jitter, failure chance 0.5) reproduce the 15 s, 0.96875 and 2 s above.
+
+<BitsRetryBackoffLab />
 
 **What each control does.**
-- Play, Step and Reset move through 15 daily loads and then through the backfill, one partition per step.
-- Failing day picks the day whose load stops halfway. None gives a clean first run.
-- Write mode chooses overwrite by key (idempotent) or append (naive).
-- Checkpoint chooses whether the watermark moves after publish or before the write.
-- Backfill from and backfill to set the range of days that are re-run.
-- The table view lists expected rows, stored rows and status for each day.
+
+- **base delay seconds** is the first wait.
+- **factor** is how much each wait grows. A factor of 1 is a fixed delay.
+- **max attempts** is the maximum retry count plus the first try.
+- **cap seconds** limits any one wait.
+- **jitter** changes how the wait is randomised.
+- **chance one attempt fails** is the service's flakiness.
+- **Play, Step, Reset** move the clock.
 
 **Try it yourself.**
-1. Leave the defaults and press Play to the end. After day 15 the total is 1880, which is 70 short. After the backfill it is 1950, a difference of 0.
-2. Switch the write mode to append and play again. The total ends at 2230, a difference of 280. Days 5 and 7 turn violet (duplicated) and day 6 holds 210 rows instead of 140.
-3. Switch the checkpoint to before write and step to day 15. The watermark sits at day 15 and the next run starts at day 16, so an incremental run never revisits day 6. With after publish the watermark sits at day 5 and the next run starts at day 6.
-4. Set the failing day to none, keep append, and backfill days 5 to 7. The total ends at 2300: the clean 1950 plus the 350 appended. Then set the range to 1 to 15 with overwrite: the backfill re-reads 1950 rows, the whole month, which is what no partitioning would cost.
+
+1. Set **max attempts** to 8 with the other defaults. The delays become 1, 2, 4, 8, 16, 30, 30, the worst wait 91 s, the success chance 0.99609 and the expected wait 3.2031 s. Lower the cap to 10: the worst wait falls to 45 s and the expected wait to 2.5469 s, for the same success chance.
+2. Go back to 5 attempts and look at the peak in the table: 100 of 100 clients retry in the same tenth of a second. Choose full jitter: the peak drops to 18 and the expected wait to 1.0 s. Equal jitter gives a peak of 28 and 1.5 s. The success chance does not move.
+3. Set **chance one attempt fails** to 0.9. With 5 attempts the success chance is 0.4095, and with 8 attempts 0.5695. More retries cannot rescue a service that mostly fails.
+
+The jitter peaks in the lab come from the lab's own seeded generator, so they differ from the Python run above (216 and 117 of 1000).
+
+
+## Cache with Clear Invalidation
+
+- Caching stores the result of an operation, so it can be reused without running the operation again.
+- Example: cleaning a data set takes 15 minutes. If the data set and the transformation code are unchanged, there is no need to clean again.
+- A **cache key** uniquely identifies the inputs and the conditions under which the result was generated.
+- Say the cache holds a result made from data V1 and code V1. If the data changes to V2, the old cached result is invalid.
+- **TTL** (time to live) defines how long a cached result stays valid.
+
+From the deck:
+
+- Build cache keys from code, parameters and input versions.
+- Invalidate when logic or upstream inputs change.
+- Avoid caching operations with uncontrolled side effects.
+- Measure whether caching actually reduces time and cost.
+
+### Code: a cache key from code, parameters and data, with a TTL
+
+This block adds one idea at a time in a single run: a key, then a change of data, a change of code, and then expiry.
+
+```python
+import hashlib
+import json
+
+cache = {}
+clock = {"now": 0, "spent": 0}
+
+def make_key(code_version, params, input_version):
+    raw = json.dumps([code_version, params, input_version], sort_keys=True)
+    return hashlib.sha256(raw.encode()).hexdigest()[:8]
+
+def clean(code_version, params, input_version, ttl=None):
+    key = make_key(code_version, params, input_version)
+    hit = cache.get(key)
+    if hit and (ttl is None or clock["now"] - hit["at"] <= ttl):
+        return key, "hit"
+    clock["spent"] += 15
+    cache[key] = {"at": clock["now"]}
+    return key, "miss (15 min spent)"
+
+print(clean("code-v1", {"drop_nulls": True}, "data-v1"))
+print(clean("code-v1", {"drop_nulls": True}, "data-v1"))
+print(clean("code-v1", {"drop_nulls": True}, "data-v2"))
+print(clean("code-v2", {"drop_nulls": True}, "data-v1"))
+clock["now"] = 100
+print(clean("code-v1", {"drop_nulls": True}, "data-v1", ttl=60))
+print(clean("code-v1", {"drop_nulls": True}, "data-v1", ttl=60))
+print("minutes spent:", clock["spent"], "without cache:", 6 * 15)
+```
+
+**Reading the output.**
+
+- Call 1 misses (15 min). Call 2 is an identical call and hits.
+- Changing the data (`data-v2`) gives a new key `96145b5f` and a miss. Changing the code (`code-v2`) gives another new key `4b44d7a6` and a miss.
+- At `now = 100` with a TTL of 60, the entry made at time 0 is 100 minutes old, so it expires: a miss. The next call hits.
+- 4 misses at 15 minutes is 60 minutes, against 90 minutes with no cache. The cache saved 30 of 90, not nearly all.
+
+**Line by line.**
+
+- `json.dumps(..., sort_keys=True)` makes the key independent of the order of the parameters.
+- Leaving the code version out of the key is the classic bug: new code would silently reuse results of old code.
+
 
 ## Common mistakes
 
@@ -1076,11 +1570,20 @@ Defaults reproduce the worked example: with a failure on day 6 the table stops a
 5. **Changing a field without telling the consumers.**
    - It feels right because the producer owns the field.
    - A rename or a type change breaks the consumer. Version the contract and treat it like an API change.
+6. **Retrying a task that is not idempotent.**
+   - The retry looks harmless.
+   - If the first attempt wrote the data before it failed, the retry writes it again. Use a key and an upsert first.
+7. **Backoff without jitter.**
+   - The schedule looks gentle.
+   - Every client still retries at the same instants. Add jitter.
+8. **A cache key without the code version.**
+   - The inputs look like the whole story.
+   - Changed logic then reuses old results. Put code, parameters and input versions in the key.
 
 ## Practice questions
 
 :::note Added for this site
-These questions were written for this site and were not part of the class meeting.
+The class had no quiz. These questions are written for this site.
 :::
 
 <details>
@@ -1151,29 +1654,71 @@ These questions were written for this site and were not part of the class meetin
 
 </details>
 
+<details>
+<summary><strong>Q9 (Easy).</strong> What does idempotent mean, and which two tools make an insert idempotent?</summary>
+
+- Running it N times gives the same final result as running it once.
+- A unique key, and an upsert on that key.
+
+</details>
+
+<details>
+<summary><strong>Q10 (Easy).</strong> Which of these should be retried: a network timeout, a division by zero, a missing upstream table?</summary>
+
+- The network timeout: it is transient.
+- Division by zero is a code defect, so fix the code.
+- A missing upstream table is a dependency failure, so investigate and alert.
+
+</details>
+
+<details>
+<summary><strong>Q11 (Medium).</strong> Base delay 2 s, factor 3, 4 attempts. What are the delays and the worst-case wait?</summary>
+
+- There are 3 waits: 2, 6 and 18 s.
+- The worst-case total is 26 s.
+
+</details>
+
+<details>
+<summary><strong>Q12 (Medium).</strong> One attempt fails with chance 0.2, independently. With 3 attempts, what is the chance the call finally succeeds?</summary>
+
+- All three must fail: $0.2^3 = 0.008$.
+- So success is $1 - 0.008 = 0.992$.
+
+</details>
+
+<details>
+<summary><strong>Q13 (Medium).</strong> Why does a cache key need the code version as well as the data version?</summary>
+
+- A change in logic changes the result even when the data is the same.
+- Without it the cache returns the output of the old code.
+
+</details>
+
 ## Go deeper
 
-:::warning Not confirmed
-No web page was opened for this chapter. The content comes from the class meeting and from the course deck (Lecture 5 and 6, read on 5 December 2026). Prefect's own retry settings were not checked here and no real Prefect run was made.
-:::
-
-- The course deck, pages 42 to 45, 46 and 63 to 69, read on 5 December 2026.
+- The course deck "Lecture 5 and 6".
+- Amazon Builders' Library, "Timeouts, retries, and backoff with jitter". It covers capped backoff, jitter, retry storms and idempotent APIs.
 - [DataOps in depth](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth), for quality gates and the DataOps life cycle.
-- [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration), for flows, tasks and retries in Prefect.
+- [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration), for flows, tasks, retries and caching in Prefect.
 - [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architecture/session-5/ci-cd-for-data-pipelines), for the workflow, events, jobs, runners and actions.
+
+:::warning Not confirmed
+- No Prefect run was made and Prefect's own retry and cache settings were not checked here. The code stands in for them.
+:::
 
 ## Check yourself
 
 - I can write a data contract with types and constraints, and validate a batch against it.
-- I can say which schema changes are compatible and which are breaking.
+- I can say which schema changes are compatible and which are breaking, including a change in meaning.
 - I can choose between batch, micro-batch and stream from a latency need.
 - I can load incrementally with a watermark, a stable key and a checkpoint moved after publishing.
-- I can backfill selected partitions without duplicating rows.
-- I can sort a failure into one that deserves a retry and one that needs an owner.
+- I can backfill selected partitions without duplicating rows, and say when partitions may run in parallel.
+- I can make an insert idempotent, and sort a failure into one that deserves a retry and one that needs an owner.
+- I can build a cache key from code, parameters and input versions, and give it an expiry.
 
 ## Where to go next
 
-- Next: [Observability, SLOs, lineage and execution](/docs/bits/api-driven-cloud-architecture/session-6/slo-lineage-execution), which covers incidents, error budgets, lineage, containers and work pools.
-- After that: [Idempotency, retries, security and release](/docs/bits/api-driven-cloud-architecture/session-6/idempotency-release), which takes the retry remark here further with backoff and idempotent tasks.
+- Next: [Observing, responding and recovering](/docs/bits/api-driven-cloud-architecture/session-6/slo-lineage-execution): incidents, SLOs, lineage, disaster recovery, one tested artifact and containers.
+- Then: [Running pipelines](/docs/bits/api-driven-cloud-architecture/session-6/running-pipelines) and [Models, environments, release and readiness](/docs/bits/api-driven-cloud-architecture/session-6/release-and-readiness).
 - Related: [Before you start](/docs/bits/api-driven-cloud-architecture/session-6/before-you-start) lists what the session builds on.
-- Back to earlier work: [session 4, DataOps introduction](/docs/bits/api-driven-cloud-architecture/session-4/dataops-introduction) and [session 5, pipeline project](/docs/bits/api-driven-cloud-architecture/session-5/pipeline-project-and-questions).

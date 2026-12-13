@@ -6,6 +6,8 @@
  * Docusaurus actually routed — including front-matter `slug` overrides.
  */
 const {lessonFacts} = require('./lesson-facts');
+const path = require('path');
+const {buildCourses, categoryLabel, categoryPosition} = require('./courses');
 
 function walkStages(versions, permalinkOf) {
   const placement = new Map();
@@ -51,12 +53,20 @@ function walkStages(versions, permalinkOf) {
             }
           });
           if (unit) {
-            units.push({
-              key: unit,
-              label: unitItem.label ?? null,
-              permalink: linkOf(unitItem),
-              docCount: ids.length,
-            });
+            // A stage that shows one folder's contents directly tags every
+            // child with the folder's unit; count them as one unit again.
+            const merged = unitItem.customProps?.unitLabel;
+            const existing = units.find((entry) => entry.key === unit);
+            if (existing) {
+              existing.docCount += ids.length;
+            } else {
+              units.push({
+                key: unit,
+                label: merged ?? unitItem.label ?? null,
+                permalink: merged ? linkOf(stageItem) : linkOf(unitItem),
+                docCount: ids.length,
+              });
+            }
           }
         }
         stages.push({ id: stage, units });
@@ -98,7 +108,14 @@ module.exports = function learnIndexPlugin({siteDir}) {
         }))
         .sort((a, b) => a.permalink.localeCompare(b.permalink));
 
-      actions.setGlobalData({ docs, count: docs.length, stages });
+      const fileOf = new Map(allDocs.map((doc) => [doc.id, path.basename(doc.source ?? "")]));
+      const courses = buildCourses(
+        docs.map((doc) => ({ ...doc, file: fileOf.get(doc.id) ?? "" })),
+        (dir) => categoryLabel(siteDir, dir),
+        (dir) => categoryPosition(siteDir, dir),
+      );
+
+      actions.setGlobalData({ docs, count: docs.length, stages, courses });
     },
 
     /**
@@ -110,7 +127,7 @@ module.exports = function learnIndexPlugin({siteDir}) {
         preBodyTags: [
           {
             tagName: "script",
-            innerHTML: `(function(){try{var p=JSON.parse(localStorage.getItem('learn-ai-ml:reading')||'{}');var r=document.documentElement;r.dataset.readingSize=p.size||'default';r.dataset.readingWidth=p.width||'default';r.dataset.readingHover=p.hover||'off';var t=localStorage.getItem('learn-ai-ml:site-theme');if(t)r.dataset.siteTheme=t;}catch(e){}})();`,
+            innerHTML: `(function(){try{var p=JSON.parse(localStorage.getItem('learn-ai-ml:reading')||'{}');var r=document.documentElement;r.dataset.readingSize=p.size||'default';r.dataset.readingWidth=p.width||'default';r.dataset.readingHover=p.hover||'off';var t=localStorage.getItem('learn-ai-ml:site-theme');if(t)r.dataset.siteTheme=t;localStorage.removeItem('learn-ai-ml:legacy');}catch(e){}})();`,
           },
         ],
       };

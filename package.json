@@ -15,6 +15,9 @@
     "typecheck": "tsc",
     "test:ai-updates": "node --test tests/ai-updates.test.cjs",
     "test:ask-ai": "node --test tests/ask-ai.test.cjs tests/ai-bridge.test.mjs",
+    "test:cloud": "node --test tests/cloud-sync.test.cjs",
+    "test:courses": "node --test tests/courses.test.cjs",
+    "test:sidebar": "node --test tests/sidebar.test.cjs",
     "ai:bridge": "node scripts/ai-bridge.mjs",
     "dev": "npm run build && docusaurus serve"
   },
@@ -24,6 +27,7 @@
     "@docusaurus/theme-mermaid": "^3.10.1",
     "@easyops-cn/docusaurus-search-local": "^0.55.1",
     "@mdx-js/react": "^3.0.0",
+    "@supabase/supabase-js": "^2.120.0",
     "clsx": "^2.0.0",
     "dompurify": "^3.4.2",
     "katex": "^0.16.45",

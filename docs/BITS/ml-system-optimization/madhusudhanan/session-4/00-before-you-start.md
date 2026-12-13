@@ -12,7 +12,7 @@ tags: [bits, ml-system-optimization]
 
 :::note Source and status
 - Class of Prof. Madhusudhanan B, 29 November 2026; the recording is a numbered session of its own on this site (the lecturer's own count may differ).
-- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni) holds the kNN to CNN slides; the class taught tree parallelism and random forests.
+- Deck `MLSO_Session_5_new.pptx` ("ML System Optimization, Session 5: Parallel Trees and Forests"). The class read slides 5 to 16; slides 17 to 26 were not reached and are in [From the slides](/docs/bits/mlso-madhusudhanan/session-4/slides-forests-at-scale). An earlier deck file, `29-11-2026.pptx`, held kNN to CNN slides; those notes are kept in the last chapter.
 - Code run with Python 3.12.4 and numpy 2.5.5. Every number below is printed by the block.
 - General background items link to the nearest chapter that uses them. The recording has no quiz.
 :::

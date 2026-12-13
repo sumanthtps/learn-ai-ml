@@ -4,7 +4,7 @@ export const HISTORY_KEY = 'learn-ai-ml:discoveries:history:v1';
 const PREVIOUS_CACHE_KEY = 'learn-ai-ml:discoveries:v7';
 export const HISTORY_LIMIT = 3;
 
-export type UpdateBatch = {createdAt: number; items: Discovery[]; reports: SourceReport[]};
+export type UpdateBatch = {createdAt: number; items: Discovery[]; reports: SourceReport[]; topics?: string[]};
 export type UpdateHistory = {batches: UpdateBatch[]; selectedAt: number | null; seen: string[]};
 export const emptyHistory = (): UpdateHistory => ({batches: [], selectedAt: null, seen: []});
 

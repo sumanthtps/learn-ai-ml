@@ -1,0 +1,9 @@
+{
+  "label": "Session 8 by Ram · Mid-sem revision with worked questions",
+  "position": 7.7,
+  "link": {
+    "type": "generated-index",
+    "slug": "/bits/llm-for-gen-ai/session-8-by-ram",
+    "description": "Prof. Prasad P. Ramanathan's 12 December 2026 revision class in order. Weight tying and shapes, multi-head attention shapes, scaling laws, prefill against decode, fragmentation, sampling, the generation loop, activations, and the slide-by-slide revision walk."
+  }
+}

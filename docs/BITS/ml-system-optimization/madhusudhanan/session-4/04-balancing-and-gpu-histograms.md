@@ -1,12 +1,14 @@
 ---
 id: bits-mlsom-s4-balancing-gpu-histograms
-title: "Balancing Uneven Subtrees and Histogram Contention on GPUs"
-sidebar_label: "4 · Balancing and GPU histograms"
+title: "Balancing Subtrees: LPT Scheduling, and Building Histograms on a GPU"
+sidebar_label: "4 · LPT Scheduling and GPU Histograms"
 sidebar_position: 4
 slug: /bits/mlso-madhusudhanan/session-4/balancing-and-gpu-histograms
 description: "Why equal task counts do not mean equal work, how longest-processing-time-first scheduling cuts the makespan of uneven subtrees, and how thousands of GPU threads updating one histogram bin collide, with the expected number of collisions."
 tags: [bits, ml-system-optimization]
 ---
+
+import Infographic from '@site/src/components/Infographic';
 
 import MlsomCollisionLab from '@site/src/components/viz/MlsomCollisionLab';
 import MlsoSchedulingLab from '@site/src/components/viz/MlsoSchedulingLab';
@@ -15,7 +17,7 @@ import MlsoSchedulingLab from '@site/src/components/viz/MlsoSchedulingLab';
 
 :::note Source and status
 - Class of Prof. Madhusudhanan B, 29 November 2026; the recording is a numbered session of its own on this site (the lecturer's own count may differ).
-- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni) does not contain this material. The chapter follows the recording.
+- Deck `MLSO_Session_5_new.pptx` ("ML System Optimization, Session 5: Parallel Trees and Forests"). The class read slides 5 to 16. This chapter covers slides 12 to 14 (Balancing Subtrees: LPT Scheduling, Scheduling Eight Subtrees, Building Histograms on a GPU).
 - Code run with Python 3.12.4 and numpy 2.5.5. The eight-subtree example with sizes 9, 7, 6, 5, 5, 4, 3, 3 on three workers is chosen so that round robin gives 17 and the longest-first rule gives 15, the two makespans quoted in class. The sizes themselves are an assumption of the site, because the worked slide was not in the recording.
 - The labs `MlsomCollisionLab` (new) and `MlsoSchedulingLab` (existing) were type-checked or reused as they are. The pages were not opened in a browser.
 - Not verified: no GPU was used. The collision numbers come from a counting model and a simulation.
@@ -58,7 +60,7 @@ import MlsoSchedulingLab from '@site/src/components/viz/MlsoSchedulingLab';
 | Warp | A group of 32 GPU threads that run together | $k = 32$ |
 | Privatised histogram | Each block keeps its own bins, merged later | Shared memory copy |
 
-## The next challenge: balancing subtrees
+## Balancing Subtrees: LPT Scheduling
 
 - After partitioning, the next challenge is how to balance the subtrees.
 - Some branches have little depth. Some have a huge depth.
@@ -93,7 +95,32 @@ $$C \;\ge\; \max\!\left(\max_j w_j,\ \ \frac{\sum_j w_j}{P}\right)$$
 - Scheduling like this was a very hot topic in grid computing. Cloud computing replaced grid as hardware scaled up.
 - From the algorithm side the goal is the same: all workers fully utilised.
 
-## LPT: longest processing time first
+### Longest Processing Time First (LPT)
+
+<Infographic
+  src="/img/bits-mlso-m/s4-lpt-greedy-step.png"
+  alt="Bars of current load: P1 at 9 s, P2 at 7 s, P3 at 6 s, and a dashed next task of 5 s joining P3, the least loaded."
+  caption="Where to look: 1. the three current loads. 2. the dashed 5 s task goes to P3. 3. large tasks first leave small ones to even out the ends."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-lpt-small-vs-large.png"
+  alt="Tasks 5, 1, 1, 1, 1, 1 on two processors: small first gives a makespan of 7, large first (LPT) gives 5."
+  caption="Where to look: 1. small first leaves the 5 for last: 7. 2. LPT places the 5 first: 5, the optimum."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-lpt-cost.png"
+  alt="LPT cost: sort tasks in O(k log k), keep a min-heap of P loads, pop the minimum and add a task in O(log P)."
+  caption="Where to look: 1. the sort. 2. the heap. 3. the total O(k log k + k log P), small next to building the subtrees."
+/>
+
+:::note From the slides
+- Slide 12 bounds the optimum and LPT. The optimal makespan satisfies $C^* \ge \max\left(\tfrac{1}{P}\sum_j w_j,\ \max_j w_j\right)$.
+- In words: no schedule beats perfect sharing, and no schedule beats the largest single task.
+- LPT is within Graham's ratio: $C_{\text{LPT}} \le \left(\tfrac{4}{3} - \tfrac{1}{3P}\right) C^*$, which is 1.22 for $P = 3$ and approaches 1.33 for large $P$.
+- In words: LPT is never more than a third worse than the best possible schedule.
+:::
 
 - LPT scheduling is a research result: someone studied the problem and gave a rule.
 - Rule:
@@ -105,7 +132,19 @@ $$C \;\ge\; \max\!\left(\max_j w_j,\ \ \frac{\sum_j w_j}{P}\right)$$
 - Round robin, for comparison: task 1 goes to P1, task 2 to P2, task 3 to P3, task 4 back to P1, and so on, in the order given.
   - LPT is like round robin on a list sorted from the largest task to the smallest, but it always picks the least-loaded worker.
 
-### Worked example: eight uneven subtrees
+## Scheduling Eight Subtrees
+
+<Infographic
+  src="/img/bits-mlso-m/s4-eight-subtrees-bars.png"
+  alt="Bars of loads on P1, P2 and P3: round robin 17, 15, 10; LPT 13, 15, 14; optimal 14, 14, 14."
+  caption="Where to look: 1. round robin's 17 s and idle P3. 2. LPT's 15 s. 3. the optimum, 14 s on every processor."
+/>
+
+:::note From the slides
+- Slide 13 adds the top of the tree: the first 3 levels take 6 s serially and run feature-parallel on 3 cores at 80% efficiency, so $6/(3 \times 0.8) = 2.5$ s.
+- Whole-tree speedup $S = (6 + 42)/(2.5 + C)$: round robin $48/19.5 = 2.46$, LPT $48/17.5 = 2.74$, optimum $48/16.5 = 2.91$.
+- The optimal split is {9, 5}, {7, 4, 3}, {6, 5, 3}, all 14 s. LPT's 15 s is within its guarantee: $(4/3 - 1/9) \times 14 = 17.1$.
+:::
 
 1. Sizes (seconds): 9, 7, 6, 5, 5, 4, 3, 3. Total 42, three workers.
 2. Lower bound: $\max(9,\ 42/3) = 14$.
@@ -205,7 +244,13 @@ print("lower bound: max(%d, %.2f) = %.2f" % (max(tasks), sum(tasks) / P, max(max
 2. Switch to round robin and play again. The makespan is 7 h and GPU3 only works for 3 h.
 3. Compare with the lower bound 5.33 h: LPT misses it by 0.67 h, round robin by 1.67 h.
 
-## Race conditions on histograms
+## Building Histograms on a GPU
+
+<Infographic
+  src="/img/bits-mlso-m/s4-gpu-atomic-collisions.png"
+  alt="Eight threads t1 to t8 writing to six bins: t1 and t3 both hit bin b2 and t5 and t7 both hit b4, shown in red."
+  caption="Where to look: 1. the threads on top. 2. the bins below. 3. the two red bins where atomic adds must take turns."
+/>
 
 - Building a histogram saves time significantly.
 - In real time, thousands of GPU threads process samples at once, and many may update the same histogram bin.
@@ -302,6 +347,12 @@ print("two unsynchronised increments of 10 give", counter, "instead of 12")
 4. Set the hot share to 0 and sweep $k$ to 64: 7.875 pairs, about 4.06 times the value at 32, since pairs grow with $k^2$.
 
 ### Privatised histograms
+
+<Infographic
+  src="/img/bits-mlso-m/s4-gpu-global-vs-private.png"
+  alt="Left: three blocks all updating one histogram in global memory, causing contention. Right: each block updates its own histogram in shared memory, then one merge."
+  caption="Where to look: 1. the red single histogram on the left. 2. the per-block histograms on the right. 3. the global HBM versus on-chip shared memory boxes below."
+/>
 
 - Privatised histograms use local accumulation followed by merging.
 - Split the samples into blocks. Each block accumulates its own counts locally, since subtrees may cross block boundaries.

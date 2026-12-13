@@ -31,6 +31,7 @@ export type Discovery = RawDiscovery & {
   prerequisites: string[];
   projectIdeas: string[];
   aiEdited: boolean;
+  fresh?: boolean;
 };
 
 export type SourceReport = {

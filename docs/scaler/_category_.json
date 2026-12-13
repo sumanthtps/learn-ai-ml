@@ -1,9 +1,9 @@
 {
-    "label": "Scaler",
-    "position": 1,
-    "link": {
-      "type": "generated-index",
-      "description": "Learning"
-    }
+  "label": "Engineering & systems",
+  "position": 1,
+  "link": {
+    "type": "generated-index",
+    "description": "Learning",
+    "slug": "/category/scaler"
   }
-  
+}

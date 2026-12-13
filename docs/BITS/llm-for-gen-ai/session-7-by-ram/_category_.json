@@ -1,0 +1,9 @@
+{
+  "label": "Session 7 by Ram · FlashAttention, KV-sharing, quantisation, distillation",
+  "position": 7.6,
+  "link": {
+    "type": "generated-index",
+    "slug": "/bits/llm-for-gen-ai/session-7-by-ram",
+    "description": "Prof. Prasad P. Ramanathan's 6 December 2026 class in order. Which cost each method attacks, FlashAttention and online softmax, MQA, GQA and MLA, quantisation by hand, and knowledge distillation."
+  }
+}

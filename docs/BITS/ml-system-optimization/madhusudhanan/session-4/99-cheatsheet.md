@@ -12,7 +12,7 @@ tags: [bits, ml-system-optimization]
 
 :::note Source and status
 - Class of Prof. Madhusudhanan B, 29 November 2026; the recording is a numbered session of its own on this site (the lecturer's own count may differ).
-- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni). Slide-only topics are in [the last chapter](/docs/bits/mlso-madhusudhanan/session-4/slides-kmeans-svm-gd-cnn).
+- Deck `MLSO_Session_5_new.pptx` (Parallel Trees and Forests); the class read slides 5 to 16. Slides 17 to 26 are in [From the slides: forests at scale](/docs/bits/mlso-madhusudhanan/session-4/slides-forests-at-scale). Notes from an earlier deck file (kNN to CNN) are in [the last chapter](/docs/bits/mlso-madhusudhanan/session-4/slides-kmeans-svm-gd-cnn).
 - **Class quiz:** the recording contained no quiz, poll or list of end-of-class questions. The questions below are written for the site.
 - Numbers come from the code in the chapters, run with Python 3.12.4 and numpy 2.5.5.
 :::
@@ -21,9 +21,9 @@ tags: [bits, ml-system-optimization]
 
 | Topic | Formula or definition | Example |
 | --- | --- | --- |
-| Work, span | $W$ total operations; $S$ longest dependent chain | $2 \times 10^9$ and 80 |
-| Brent | $\max(W/P, S) \le T_P \le W/P + S$ | 2 000 000 to 2 000 080 |
-| Average parallelism | $W/S$ | $2.5 \times 10^7$ |
+| Work, span | $W$ total operations; $S$ longest dependent chain | $2 \times 10^9$ and 400 |
+| Brent | $\max(W/P, S) \le T_P \le W/P + S$ | 2 000 000 to 2 000 400 |
+| Average parallelism | $W/S$ | $5 \times 10^6$ |
 | Cumulative count | $N_c(k) = \sum_{i \le k}[y_i = c]$ | 1, 2, 2, 3, 3, 3 |
 | Gini | $1 - \sum p_c^2$ | 0.5 balanced |
 | Weighted Gini | $\tfrac kn G_L + \tfrac{n-k}{n} G_R$ | 0.2500 at Rs 20K |

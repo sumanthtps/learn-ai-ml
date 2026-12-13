@@ -1,78 +1,71 @@
 ---
 id: bits-api-s6-slo-lineage-execution
-title: "Observability, SLOs, lineage and how pipelines run"
-sidebar_label: "2 · SLOs, lineage, execution"
+title: "Observing, responding and recovering: SLOs, lineage, incidents, disaster recovery, one tested artifact and containers"
+sidebar_label: "2 · Observe, respond, recover"
 sidebar_position: 2
 slug: /bits/api-driven-cloud-architecture/session-6/slo-lineage-execution
-description: "Incident response, SLI, SLO, SLA and the error budget, data lineage and impact analysis, promoting one tested artifact, containers, concurrency, work pools, back pressure, event triggers and the split between parameters and config, with runnable code and a burn-rate lab."
-tags: [bits, api, slo, lineage, observability, prefect, concurrency]
+description: "The session 6 deck in order: incident response, SLI, SLO and SLA with the error budget, lineage and impact analysis, observing data and operations, disaster recovery with RTO and RPO, promoting one tested artifact and containers, with runnable code and a burn-rate lab."
+tags: [bits, api, slo, lineage, observability, disaster-recovery]
 ---
 
 import BitsSloBudgetLab from '@site/src/components/viz/BitsSloBudgetLab';
 
+> **Source:** BITS S1-26_AIMLCZG549, class of 5 Dec 2026, Prof. Ankita Karmakar, and the course deck "Lecture 5 and 6".
+
 :::note Source and status
-- This chapter follows the sixth class meeting (5 December 2026) of API Driven Cloud Native Solutions, and the deck of lectures 5 and 6 (pages 47 to 51, 53 to 55, 71 to 74 and 76 to 81), opened on 5 December 2026.
-- Several topics were spoken twice, briefly and then at more length. Each idea is written once here, in the order it was first spoken, with the second telling merged in.
-- The deck pages are text bullets only, so the diagrams below were drawn for this site.
-- The meeting had no quiz, so the practice questions are written for this site.
-- All code ran with Python 3.12.4 and networkx 3.7 on 5 December 2026. The timing line in the concurrency block changes a little from run to run.
-- The lab was type-checked but not opened in a browser.
-- Model artifacts and drift, release strategies, idempotency, retries, caching, disaster recovery and secrets were also spoken in this part of the class. They are in [chapter 3](/docs/bits/api-driven-cloud-architecture/session-6/idempotency-release). Contracts, schema evolution, batch and partitions are in [chapter 1](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill).
+- This chapter follows the class of 5 December 2026 (API Driven Cloud Native Solutions, contact session 6) and the deck "Lecture 5 and 6".
+- **Headings are the slide titles, in deck order.** A title that appears twice in the deck (a short summary, then a longer treatment) is one section here, marked with both slide numbers, and holds what was said both times.
+- The deck pages are text bullets with no figures, so every diagram was drawn for this site.
+- The code ran with Python 3.12 and the libraries named in each block. It stands in for Prefect and real services and imitates their behaviour offline.
+- There was no quiz. The practice questions are written for this site.
 :::
 
-**In one line.** A reliable pipeline is one you can measure (SLOs and an error budget), trace (lineage), recover (incident steps), ship unchanged (one tested artifact) and run without overload (pools, limits and back pressure).
+**In one line.** A reliable pipeline is one you can measure (SLOs and an error budget), trace (lineage), recover (incident steps and disaster recovery) and ship unchanged (one tested artifact in a container).
 
 :::tip Before you start
-- You should know what a pipeline run and an orchestrator are: [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration).
-- You should know the DataOps ideas of observability and lineage: [DataOps in depth](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth).
-- You should know what a container is: [Containers, Docker and Kubernetes](/docs/bits/api-driven-cloud-architecture/session-3/containers-docker-and-kubernetes).
-- Reading time about 40 minutes, plus 15 minutes for the code and the lab.
+- [Contracts to caching](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill): retries, idempotency and backfills, which the recovery steps use.
+- What a container is: [Containers, Docker and Kubernetes](/docs/bits/api-driven-cloud-architecture/session-3/containers-docker-and-kubernetes).
+- Reading time about 60 minutes, plus 20 minutes for the code and the lab.
 - After this chapter you can:
+  - walk an incident through detect, triage, contain, recover, communicate and review;
   - compute an error budget and a burn rate;
   - trace upstream causes and downstream impact;
-  - choose a work pool and a concurrency limit;
-  - tell parameters from configuration.
+  - check a recovery plan against an RTO and an RPO;
+  - explain build once, deploy many times.
 :::
+
+## In this chapter
+
+| Section |
+| --- |
+| Incident Response Needs Owners |
+| Define Reliability with SLOs |
+| Lineage Speeds Impact Analysis |
+| Observe Data and Operations |
+| Design for Disaster Recovery |
+| Promote One Tested Artifact |
+| Containers Improve Consistency |
 
 ## In 30 seconds
 
-- Picture a railway. Trains are pipeline runs.
-- A timetable promise ("99 trains in 100 on time") is an SLO. The late trains you may still afford are the error budget.
-- A map of every line tells you which stations a broken track affects. That map is lineage.
-- Platforms with different power for freight and for passengers are work pools.
-- A signal that stops trains from entering a full station is back pressure.
+- A hospital does not wait for a patient to collapse before it measures anything. It has alarms, a map of who depends on whom, a drill for emergencies and a second site if the building is lost.
+- A data pipeline needs the same: alerts that say what to do, SLOs that say how good is good enough, lineage that says who is hurt, a recovery plan with a clock, and a release that is the exact thing you tested.
 
 ## Words you will meet
 
 | Term | Plain meaning | Tiny example |
 | --- | --- | --- |
-| Incident | An unexpected event that hurts the availability or reliability of a production system | A daily load gets 20,000 rows instead of 100,000 |
-| SLI | Service level indicator: the measured performance | 98.5 percent of reports ready before 07:00 |
-| SLO | Service level objective: the targeted performance | 99 percent ready before 07:00 |
-| SLA | Service level agreement: the commitment, with consequences | A refund if the target is missed |
-| Error budget | The unreliability you can tolerate: 100 percent minus the SLO | 99 percent SLO gives 1 percent |
-| Lineage | Origin, movement and transformation of data over its life | Report from curated from raw from the database |
-| Work pool | A queue of one workload class, tied to one kind of infrastructure | A GPU pool for training |
-| Back pressure | A downstream system cannot keep up with its upstream | 1000 records a second in, 200 a second out |
+| Incident | An unexpected event that hurts the availability or reliability of a production system | A table arrives late |
+| SLI | Service level indicator: the measured performance | 98.6 percent of reports before 07:00 |
+| SLO | Service level objective: the target | 99 percent before 07:00 |
+| SLA | Service level agreement: the promise, with consequences | A penalty if missed |
+| Error budget | 100 percent minus the SLO | 1 percent |
+| Lineage | Where data came from, how it was changed and who uses it | Source, clean table, dashboard |
+| RTO and RPO | Longest downtime and longest data loss accepted | 1 hour and 15 minutes |
+| Artifact | The output of a build, such as a Docker image | Image version 2.1 |
 
-## The big picture
 
-```mermaid
-flowchart LR
-  T["Trigger<br/>(schedule or event)"] --> P["Work pool<br/>(workload class)"]
-  P --> W["Worker<br/>(concurrency limit)"]
-  W --> R["Run of one tested artifact<br/>(parameters + config)"]
-  R --> D["Published data"]
-  R -. "metrics, logs, lineage" .-> O["Observe<br/>(SLI against SLO)"]
-  O -. "alert" .-> I["Incident response<br/>(rerun, rollback, backfill)"]
-  I -.-> R
-```
-
-- Solid arrows are the path of one run.
-- Dotted arrows are the feedback loop: observe, alert, respond.
-- Each heading below sits on this picture.
-
-## Incident response
+## Incident Response Needs Owners
 
 - An **incident** is any unexpected event.
 - Pipelines run in every organisation, and an incident affects a production system.
@@ -124,7 +117,8 @@ Also from the deck:
 Incident response is a loop, not a one-way line. Recovery is easy to fold into containing, so the picture keeps it as its own step. That gives rerun, rollback and backfill a place.
 :::
 
-## Reliability with SLI, SLO and SLA
+
+## Define Reliability with SLOs
 
 - Reliability is **measurable**. It is not a subjective feeling.
 - **SLOs** (service level objectives) help an organisation define acceptable system performance.
@@ -311,20 +305,8 @@ The lab replays this block day by day. Its defaults print the same 185 minutes a
 2. Set SLO 99.9. The line crosses the 43.2-minute budget on day 11, with burn 4.10 there. A tight SLO leaves almost no room for a 45-minute incident.
 3. Set SLO 99.5 and factor 2. The budget is gone on day 19 (310 minutes against 216). Set the factor to 0.5 and it never runs out (42.8 percent used by day 30).
 
-## Observability: the signals behind the numbers
 
-- Observability means extra signals: metrics, logs, traces and lineage.
-- A data team must watch **both the data and the pipeline operations**.
-- Data signals:
-  - **Freshness:** did the data arrive on time?
-  - **Volume:** are records missing or duplicated?
-  - **Distribution:** have the values shifted?
-  - **Lineage:** which upstream caused it, which downstream is hit?
-- Pipeline signals: success rate, duration, retry count (and queue time).
-- An alert should name a condition that needs action.
-- These signals feed the SLIs above.
-
-## Data lineage and impact analysis
+## Lineage Speeds Impact Analysis
 
 - **Data lineage** describes the **origin, movement and transformation** of data through its life cycle.
 - Three questions to ask: where does the data come from, how is it transformed, who consumes it?
@@ -443,7 +425,98 @@ assets: 13 links: 12
 - `nx.ancestors` is upstream. `nx.descendants` is downstream.
 - A stand-in for a real lineage tool: it holds the map by hand rather than reading it from runs.
 
-## Promote one tested artifact
+
+## Observe Data and Operations
+
+- Observability means extra signals: metrics, logs, traces and lineage.
+- A data team must watch **both the data and the pipeline operations**.
+- Data signals:
+  - **Freshness:** did the data arrive on time?
+  - **Volume:** are records missing or duplicated?
+  - **Distribution:** have the values shifted?
+  - **Lineage:** which upstream caused it, which downstream is hit?
+- Pipeline signals: success rate, duration, retry count (and queue time).
+- An alert should name a condition that needs action.
+- These signals feed the SLIs above.
+
+
+## Design for Disaster Recovery
+
+- Disaster recovery restores a system after a major failure, such as an infrastructure failure or the loss of the deployment environment.
+- Two metrics matter, and both are measured in time.
+- **RTO** (recovery time objective): the maximum acceptable time to restore the system. If RTO is one hour, the organisation aims to restore the system within one hour of the disruption.
+- **RPO** (recovery point objective): the maximum acceptable amount of data loss, measured in time. If RPO is 15 minutes, the organisation will not lose more than 15 minutes of data.
+- RTO is about downtime. RPO is about data loss.
+- Disaster recovery planning means planning the backup of critical data, code, configurations and workflow definitions.
+
+:::note Correction
+- The one-hour example is RTO, not RPO.
+- RPO of 15 minutes means the organisation will lose at most 15 minutes of data, not that it has lost them.
+:::
+
+From the deck:
+
+- Keep restoration procedures documented and automated.
+- Test recovery in an isolated environment.
+- Verify credentials, network access and dependencies.
+- Record lessons and close recovery gaps after each exercise.
+
+### A reader's question: does copying data to several regions lower RTO?
+
+- Yes. If the data lives in different geographical regions, a backup copy is already available in another region.
+- You do not rebuild everything from scratch. The system fails over to the secondary region.
+- Example: on AWS, the primary region is Mumbai and the secondary region is Bangalore. Replication has already happened. If Mumbai fails in a disaster, the Bangalore region is available and serves the traffic.
+- RTO is lower, but it is not zero or null.
+- The system must first detect the primary region failure, then switch the traffic to the secondary region. That takes some latency.
+- No system has zero downtime. The RTO becomes a minimal, acceptable value, and the work is mostly routing.
+
+:::note Correction
+- Mumbai and Bangalore are the class's illustration of a primary and a secondary region.
+- Check the provider's current list of regions before copying the example into a real design.
+:::
+
+```mermaid
+flowchart LR
+  U["Users"] --> R["Traffic routing"]
+  R -->|"normal"| P["Primary region"]
+  P -->|"replication"| S["Secondary region"]
+  R -.->|"after failure is detected"| S
+```
+
+### Code: checking a plan against RTO and RPO
+
+This block is added for this site. It checks two plans against an RTO of 60 minutes and an RPO of 15 minutes.
+
+```python
+def check_plan(rto_minutes, rpo_minutes, backup_every, steps):
+    restore = sum(minutes for _, minutes in steps)
+    return {
+        "worst data loss (min)": backup_every,
+        "meets RPO": backup_every <= rpo_minutes,
+        "restore time (min)": restore,
+        "meets RTO": restore <= rto_minutes,
+    }
+
+single = [("detect", 10), ("rebuild stack", 90), ("restore data", 45)]
+failover = [("detect", 10), ("switch traffic", 5)]
+
+print("single region :", check_plan(60, 15, 60, single))
+print("two regions   :", check_plan(60, 15, 5, failover))
+```
+
+**Reading the output.**
+
+- Single region, hourly backups: worst data loss 60 min fails RPO 15. Restore of 145 min fails RTO 60.
+- Two regions, replication every 5 minutes: loss 5 min and restore 15 min. Both pass.
+- The step times are invented for this exercise. They are not measurements of any real system.
+
+**Line by line.**
+
+- Worst data loss equals the backup interval: a crash just before the next backup loses everything since the last one.
+- The RTO is the sum of the steps, so removing a step (rebuilding) helps more than speeding it up.
+
+
+## Promote One Tested Artifact
 
 - An **artifact** is the output of a build or workflow.
 - It can be a Docker image, a Python package, a compiled application or a trained model.
@@ -542,7 +615,8 @@ deployment history rows: 3
 
 - The digest stands in for a container image digest. Real registries do this for you.
 
-## Containers improve consistency
+
+## Containers Improve Consistency
 
 - A **container** packages the application together with its runtime dependencies and libraries.
 - Without containers you deploy to every system by hand. Each system may have a different OS dependency or library version.
@@ -554,291 +628,6 @@ deployment history rows: 3
   - scan images for vulnerable dependencies;
   - use the same image locally, in CI and in production.
 
-## Optimising the cost
-
-- Cloud resources cost money.
-- DataOps should therefore use resources in an optimised way, without sacrificing reliability.
-- **Right-sizing:** select the computing resources according to the actual workload requirements.
-- Example: a pipeline uses 2 GB of RAM but runs on a 32 GB machine. The organisation pays unnecessarily.
-- **Caching:** an expensive calculation that gives the same result for unchanged inputs is stored, and the stored result is reused.
-- **Incremental processing:** process only the new or modified records, instead of scanning the entire data set.
-- **Scheduling:** schedule non-urgent jobs for the periods when the resources are cheaper.
-- Balance the savings against latency, recovery time and reliability.
-- Caching is taught in full in [chapter 3](/docs/bits/api-driven-cloud-architecture/session-6/idempotency-release), and incremental processing in [chapter 1](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill).
-
-## Concurrency, scaling and work pools
-
-### Control worker concurrency
-
-- **Concurrency** is the number of tasks and flows executing at the same time.
-- Example: 100 tasks all need the same database. If all run at once, the database is overloaded.
-- So limit concurrency to a set value.
-- The deck adds: match worker resources to CPU, memory and network demand, and test scale-up and scale-down under load.
-
-### Scale out and scale up
-
-- **Scaling out:** add more workers to run tasks in parallel.
-- **Scaling up:** keep one worker and give it more CPU and memory.
-- Scale out when tasks are independent and the dependencies allow it.
-
-### Work pools
-
-- Different workloads are separated into different **pools or queues**.
-- CPU-heavy transformation runs on CPU workers.
-- Machine learning training goes to GPU-enabled infrastructure.
-
-### Back pressure
-
-- **Back pressure** appears when a downstream system cannot process data as fast as the upstream produces it.
-- Example: a producer writes 1000 records a second. The consumer handles 200 a second.
-- The backlog grows by 800 records a second.
-
-```mermaid
-flowchart LR
-  P["Producer<br/>1000 per second"] --> Q["Queue<br/>backlog +800 per second"]
-  Q --> C["Consumer<br/>200 per second"]
-```
-
-Reader question: how do you reduce back pressure? Is adding workers enough?
-
-- The queue grows because less is consumed than produced.
-- Raise the consumer's capacity: **scale out** the workers, so independent tasks run in parallel.
-- Limit concurrency where a shared resource would be overloaded.
-- Use **micro-batching** or **rate limiting**.
-- The deck adds: apply back pressure when downstream systems slow down.
-
-:::note Correction
-Limiting concurrency protects a shared database. It does not drain a backlog. A backlog shrinks only when consumer capacity rises or the producer slows. The block below prints both effects.
-:::
-
-### Code: a concurrency limit and a backlog
-
-The first half runs 100 tasks that each use a database connection for 10 ms, with a limit of 100, 10 and 5. The second half computes the backlog for 1, 3 and 5 consumers.
-
-```python
-import threading
-import time
-
-active = 0
-peak = 0
-lock = threading.Lock()
-
-def task(gate):
-    global active, peak
-    with gate:
-        with lock:
-            active += 1
-            peak = max(peak, active)
-        time.sleep(0.01)
-        with lock:
-            active -= 1
-
-def run(limit, tasks=100):
-    global active, peak
-    active = peak = 0
-    gate = threading.Semaphore(limit)
-    threads = [threading.Thread(target=task, args=(gate,)) for _ in range(tasks)]
-    start = time.perf_counter()
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join()
-    return peak, time.perf_counter() - start
-
-for limit in (100, 10, 5):
-    peak_now, seconds = run(limit)
-    print(f"limit {limit:3d}: peak concurrent database users {peak_now:3d}, wall time about {seconds:.2f} s")
-
-produced_per_second = 1000
-for consumers, per_worker in ((1, 200), (3, 200), (5, 200)):
-    capacity = consumers * per_worker
-    backlog_rate = max(0, produced_per_second - capacity)
-    print(f"{consumers} worker(s): capacity {capacity}/s, backlog grows {backlog_rate}/s, after 60 s: {backlog_rate * 60}")
-```
-
-Output:
-
-```text
-limit 100: peak concurrent database users 100, wall time about 0.01 s
-limit  10: peak concurrent database users  10, wall time about 0.12 s
-limit   5: peak concurrent database users   5, wall time about 0.25 s
-1 worker(s): capacity 200/s, backlog grows 800/s, after 60 s: 48000
-3 worker(s): capacity 600/s, backlog grows 400/s, after 60 s: 24000
-5 worker(s): capacity 1000/s, backlog grows 0/s, after 60 s: 0
-```
-
-**Reading the output**
-
-- With no limit, 100 tasks hit the database at once. With a limit of 5, never more than 5 do.
-- The price is time: 0.01 s, 0.12 s and 0.25 s in this run. A lower limit protects the database and slows the batch.
-- One consumer leaves an 800-per-second backlog, which is 48,000 records after a minute.
-- Five consumers match the 1000-per-second producer, so the backlog stops growing.
-
-**Line by line**
-
-- `threading.Semaphore(limit)` is the concurrency limit: only `limit` threads may hold it.
-- `peak` records the highest number of tasks inside the gate at once.
-
-### Choose the right work pool
-
-- A **work pool** links the orchestrator to the place where code runs.
-- The orchestrator (Prefect Cloud or a Prefect server) decides **what needs to run and when**, and holds the deployment and schedule.
-- A pool has its own worker.
-
-```mermaid
-flowchart TB
-  S["Orchestrator<br/>(Prefect Cloud or server)<br/>deployments and schedules"] --> A["Work pool: process"]
-  S --> B["Work pool: Docker"]
-  S --> C["Work pool: Kubernetes"]
-  A --> A1["Process worker<br/>local process"]
-  B --> B1["Docker worker<br/>container"]
-  C --> C1["Kubernetes worker<br/>Kubernetes job"]
-```
-
-- In a pool you define the **infrastructure configuration**.
-- A worker-based pool receives scheduled runs.
-- Each pool suits a different workload:
-
-| Pool | Workload |
-| --- | --- |
-| Process | Local development |
-| Docker | Containerised workflows |
-| Kubernetes | Cloud-native execution |
-| VM-based | A dedicated computing environment |
-
-- You can have several pools.
-- Example: an organisation with simple pipelines also has memory-heavy transformations and GPU training.
-- One infrastructure may not suffice, so use pools with different CPU, memory and GPU.
-- The deck adds:
-  - define infrastructure defaults centrally;
-  - override resources only when a deployment needs it;
-  - restrict access to sensitive pools;
-  - measure queue time and worker utilisation.
-
-:::note Correction
-The tool name was transcribed as "perfect". It is Prefect.
-:::
-
-### Isolate workload classes
-
-- Take two workflow types: reports need little memory, and machine learning training needs a GPU and a lot of memory.
-- If both share a worker, a heavy training job delays the critical report.
-- So isolate the **workload classes**.
-- **Concurrency:** several tasks are in progress during the same period.
-- **Parallelism:** several tasks execute at the same moment.
-
-### Where are these settings made?
-
-Reader question: which framework sets scaling and concurrency?
-
-- There is no separate framework. These are a continuation of DataOps.
-- You set the values on the cloud platform. On Azure that can be the portal, a template such as an ARM template, or the user interface.
-
-## Trigger workflows with events
-
-Two kinds of workflow:
-
-- **Scheduled:** runs at a predefined time, for example at midnight.
-- **Event-driven:** runs when something happens. Examples: a file upload, a file arriving in cloud storage, a message published to a queue.
-
-Four more points:
-
-1. **Deduplication.** A notification may arrive twice. The pipeline identifies the duplicate by the **event ID** and does not process it again.
-2. **Metadata as parameters.** The file name and the event ID pass into the flow as flow parameters.
-3. **Replay.** Processing earlier events again, usually for recovery. Replay must be safe and must not create duplicate output.
-4. **Idempotency.** Messages can be delivered several times, so event systems need it.
-
-Example: in an e-commerce platform a file is uploaded to cloud storage. The upload produces an event. The event triggers a Prefect deployment.
-
-The deck adds:
-
-- Handle events that arrive late or out of order.
-- Use schedules when event infrastructure adds no value.
-
-## Parameters against configuration
-
-- A **parameter** controls a specific run: processing date, region, batch size.
-- **Configuration** is about the environment and its behaviour: memory, storage location.
-- Configuration is set per environment. Parameters are set per run.
-- A third thing is **secrets**: authentication details such as API keys. They are kept apart from both.
-
-:::note Correction
-An API key is sometimes listed among the parameters. It is a secret, and it belongs in a secret manager, not in the parameters.
-:::
-
-- The deck adds:
-  - validate parameter types and ranges;
-  - provide safe defaults for local development;
-  - record the effective values with the run metadata.
-
-### Code: events, replay and parameters
-
-The block handles three events (one repeated), replays the history, and then merges per-run parameters with per-environment config.
-
-```python
-processed = set()
-outputs = {}
-
-def handle(event):
-    if event["id"] in processed:
-        return "duplicate ignored"
-    params = {"file_name": event["file"], "event_id": event["id"]}
-    outputs[event["file"]] = f"loaded {params['file_name']}"
-    processed.add(event["id"])
-    return "processed"
-
-events = [
-    {"id": "e1", "file": "orders_0501.csv"},
-    {"id": "e2", "file": "orders_0502.csv"},
-    {"id": "e1", "file": "orders_0501.csv"},
-]
-for e in events:
-    print(e["id"], handle(e))
-print("outputs:", len(outputs), "processed ids:", sorted(processed))
-
-def replay(history):
-    before = dict(outputs)
-    for e in history:
-        outputs[e["file"]] = f"loaded {e['file']}"
-    return before == outputs
-
-print("replay changed nothing:", replay(events))
-
-config = {"development": {"storage": "./local", "memory_mb": 512},
-          "production": {"storage": "s3://prod-bucket", "memory_mb": 4096}}
-
-def run_flow(env, date, region="south", batch_size=500):
-    effective = {"env": env, "date": date, "region": region, "batch_size": batch_size, **config[env]}
-    return effective
-
-print(run_flow("development", "2026-12-01"))
-print(run_flow("production", "2026-12-01", region="west", batch_size=2000))
-```
-
-Output:
-
-```text
-e1 processed
-e2 processed
-e1 duplicate ignored
-outputs: 2 processed ids: ['e1', 'e2']
-replay changed nothing: True
-{'env': 'development', 'date': '2026-12-01', 'region': 'south', 'batch_size': 500, 'storage': './local', 'memory_mb': 512}
-{'env': 'production', 'date': '2026-12-01', 'region': 'west', 'batch_size': 2000, 'storage': 's3://prod-bucket', 'memory_mb': 4096}
-```
-
-**Reading the output**
-
-- The second `e1` is ignored, so 3 events give 2 outputs.
-- Replaying the same history leaves the outputs unchanged because writes are keyed by file name.
-- The same flow runs in both environments. Only the parameters (`date`, `region`, `batch_size`) and the config (`storage`, `memory_mb`) differ.
-
-**Line by line**
-
-- `processed` is a set of event IDs: the deduplication memory. In real systems it must survive a restart.
-- `**config[env]` is the per-environment layer. The function arguments are the per-run layer.
-
-This is an offline stand-in. It does not call Prefect or a real queue.
 
 ## Common mistakes
 
@@ -851,17 +640,11 @@ This is an offline stand-in. It does not call Prefect or a real queue.
 3. **Reading burn rate on one day.**
    - On day 4 a 20-minute incident shows a burn of 0.69, which looks calm.
    - Read it with the window: the day 19 value of 1.13 is the real warning.
-4. **Limiting concurrency to clear a backlog.**
-   - It feels like "control".
-   - It protects the database but slows draining. Scale out the consumers instead.
-5. **Giving every workload the same worker.**
-   - It is simple to set up.
-   - A heavy training job delays the critical report. Use separate pools.
 
 ## Practice questions
 
 :::note Added for this site
-The class had no quiz. These questions were written for this site.
+The class had no quiz. These questions are written for this site.
 :::
 
 <details>
@@ -901,16 +684,7 @@ Their owners are told before the change, so nothing fails unexpectedly.
 </details>
 
 <details>
-<summary><strong>Q5 (Medium).</strong> A producer writes 1000 records a second and each worker consumes 200. How many workers stop the backlog growing?</summary>
-
-Five workers give 1000 a second, which matches the producer.
-
-With fewer workers the backlog grows by the difference each second.
-
-</details>
-
-<details>
-<summary><strong>Q6 (Medium).</strong> Why can the same artifact run in development, test and production, and what changes between them?</summary>
+<summary><strong>Q5 (Medium).</strong> Why can the same artifact run in development, test and production, and what changes between them?</summary>
 
 The artifact is built once and promoted. Only configuration changes between environments.
 
@@ -919,7 +693,7 @@ That keeps the tested code and dependencies identical.
 </details>
 
 <details>
-<summary><strong>Q7 (Stretch).</strong> At 99.5 percent, burn rate reads 1.13 on day 19 and the month ends inside the budget. Is the alert at 1.13 a false alarm?</summary>
+<summary><strong>Q6 (Stretch).</strong> At 99.5 percent, burn rate reads 1.13 on day 19 and the month ends inside the budget. Is the alert at 1.13 a false alarm?</summary>
 
 No. A burn above 1 means that if incidents continue at that pace the budget runs out.
 
@@ -928,32 +702,29 @@ Here the quiet days after day 19 brought the final value to 0.86. The alert aske
 </details>
 
 <details>
-<summary><strong>Q8 (Stretch).</strong> An event arrives twice and a replay runs next week. What two properties stop duplicate output?</summary>
+<summary><strong>Q7 (Medium).</strong> Backups run every 30 minutes and the RPO is 15 minutes. Does the plan meet the RPO?</summary>
 
-Deduplication by event ID stops the second delivery.
-
-Idempotent writes, keyed by a stable name, make the replay safe.
+- No. In the worst case you lose 30 minutes of data.
+- Back up at least every 15 minutes, or replicate continuously.
 
 </details>
 
 ## Go deeper
 
-- The deck of lectures 5 and 6 (opened 5 December 2026), pages 47 to 55, 71 to 74 and 76 to 81.
-- Session 5, for the tools used here: [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration) and [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architecture/session-5/ci-cd-for-data-pipelines).
+- The course deck "Lecture 5 and 6".
+- [Prefect orchestration](/docs/bits/api-driven-cloud-architecture/session-5/prefect-orchestration) and [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architecture/session-5/ci-cd-for-data-pipelines), for the tools these ideas run on.
 - No outside source was opened for this chapter.
 
 ## Check yourself
 
-- I can compute an error budget from an SLO, in percent and in minutes.
-- I can say what burn rate means and read it against the window.
-- I can list the steps of incident response and choose rerun, rollback or backfill.
-- I can find the upstream cause and the downstream impact in a lineage map.
-- I can explain build once, deploy many times.
-- I can choose a concurrency limit and a work pool for a workload.
-- I can tell a parameter from configuration and from a secret.
+- I can walk an incident through its six steps and name the three recovery moves (rerun, rollback, backfill).
+- I can tell SLI, SLO and SLA apart and compute an error budget.
+- I can trace a bad dashboard value upstream and list the consumers of a column downstream.
+- I can say which signals show data health and which show pipeline health.
+- I can check a backup plan against an RTO and an RPO.
+- I can explain why the tested artifact is promoted and not rebuilt.
 
 ## Where to go next
 
-- Next: [Idempotency, retries, security and release](/docs/bits/api-driven-cloud-architecture/session-6/idempotency-release).
-- Back: [Data contracts, batch, streaming and backfills](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill).
-- Related: [DataOps in depth](/docs/bits/api-driven-cloud-architecture/session-5/dataops-in-depth).
+- Back: [Contracts to caching](/docs/bits/api-driven-cloud-architecture/session-6/contracts-batch-backfill).
+- Next: [Running pipelines](/docs/bits/api-driven-cloud-architecture/session-6/running-pipelines): cost, work pools, concurrency, events, parameters, secrets and the Prefect API.

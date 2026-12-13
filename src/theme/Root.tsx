@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react';
 
+import {AccountProvider} from '@site/src/components/Account/AccountProvider';
 import {FloatingToolsProvider} from '@site/src/components/Study/FloatingTools';
 import SiteChrome from '@site/src/components/SiteChrome';
 
@@ -9,9 +10,11 @@ import SiteChrome from '@site/src/components/SiteChrome';
  */
 export default function Root({children}: {children: ReactNode}): ReactNode {
   return (
-    <FloatingToolsProvider>
-      <SiteChrome />
-      {children}
-    </FloatingToolsProvider>
+    <AccountProvider>
+      <FloatingToolsProvider>
+        <SiteChrome />
+        {children}
+      </FloatingToolsProvider>
+    </AccountProvider>
   );
 }

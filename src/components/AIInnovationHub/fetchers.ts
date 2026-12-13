@@ -14,6 +14,27 @@ const cutoff = (days: number) => {
   return date.toISOString().slice(0, 10);
 };
 
+export type Topic = {label: string; paper: string; repo: string; video: string};
+
+export const TOPICS: Topic[] = [
+  {label: 'LLMs', paper: 'large language models', repo: 'llm', video: 'new LLM explained'},
+  {label: 'Agents', paper: 'LLM agents tool use', repo: 'ai agent', video: 'AI agents tutorial'},
+  {label: 'RAG', paper: 'retrieval augmented generation', repo: 'rag retrieval', video: 'RAG retrieval augmented generation'},
+  {label: 'Reasoning', paper: 'reasoning reinforcement learning language models', repo: 'reasoning llm', video: 'reasoning models explained'},
+  {label: 'Multimodal', paper: 'vision language models multimodal', repo: 'multimodal llm', video: 'multimodal AI model'},
+  {label: 'Efficiency', paper: 'quantization efficient inference language models', repo: 'llm inference', video: 'LLM inference optimization'},
+  {label: 'Evaluation', paper: 'large language model evaluation benchmark', repo: 'llm evaluation', video: 'LLM evaluation'},
+  {label: 'MCP', paper: 'model context protocol tool calling', repo: 'mcp server', video: 'MCP model context protocol'},
+];
+
+/** Two different topics per refresh, so repeated refreshes ask different questions. */
+export function pickTopics(random: () => number = Math.random, count = 2): Topic[] {
+  const pool = [...TOPICS];
+  const picked: Topic[] = [];
+  while (picked.length < count && pool.length) picked.push(pool.splice(Math.floor(random() * pool.length), 1)[0]);
+  return picked;
+}
+
 const normalise = (value = '') => value.replace(/\s+/g, ' ').trim();
 const excerpt = (value = '', limit = 420) => {
   const text = normalise(value);
@@ -27,12 +48,12 @@ function reconstructAbstract(index?: Record<string, number[]>): string {
   return words.sort((a, b) => a[0] - b[0]).map(([, word]) => word).join(' ');
 }
 
-export async function fetchPapers(signal?: AbortSignal): Promise<RawDiscovery[]> {
+export async function fetchPapers(signal?: AbortSignal, topics: Topic[] = TOPICS.slice(0, 1)): Promise<RawDiscovery[]> {
   // arXiv's Atom endpoint does not expose CORS headers. OpenAlex is used as a
   // browser-safe scholarly index; original arXiv landing links are retained.
   const params = new URLSearchParams({
-    search: 'large language models generative artificial intelligence agents',
-    filter: `from_publication_date:${cutoff(30)},to_publication_date:${cutoff(0)},type:article|preprint`,
+    search: topics.map((topic) => topic.paper).join(' '),
+    filter: `from_publication_date:${cutoff(14)},to_publication_date:${cutoff(0)},type:article|preprint`,
     sort: 'publication_date:desc',
     'per-page': String(CANDIDATE_LIMIT),
   });
@@ -54,8 +75,10 @@ export async function fetchPapers(signal?: AbortSignal): Promise<RawDiscovery[]>
   });
 }
 
-export async function fetchModels(signal?: AbortSignal): Promise<RawDiscovery[]> {
-  const params = new URLSearchParams({filter: 'text-generation', sort: 'createdAt', direction: '-1', limit: String(CANDIDATE_LIMIT)});
+export async function fetchModels(signal?: AbortSignal, sort: 'trendingScore' | 'createdAt' = 'createdAt'): Promise<RawDiscovery[]> {
+  const params = new URLSearchParams(sort === 'trendingScore'
+    ? {sort: 'trendingScore', direction: '-1', limit: String(CANDIDATE_LIMIT)}
+    : {filter: 'text-generation', sort: 'createdAt', direction: '-1', limit: String(CANDIDATE_LIMIT)});
   const models = await sourceJSON<Array<Record<string, any>>>(`https://huggingface.co/api/models?${params}`, 'Hugging Face', signal);
   return models.map((model) => {
     const tags = (model.tags ?? []) as string[];
@@ -86,11 +109,15 @@ export async function fetchModels(signal?: AbortSignal): Promise<RawDiscovery[]>
   });
 }
 
-export async function fetchTools(settings: AISettings, signal?: AbortSignal): Promise<RawDiscovery[]> {
+export async function fetchTools(settings: AISettings, signal?: AbortSignal, topic?: Topic): Promise<RawDiscovery[]> {
   // Repository search applies date/star qualifiers reliably to plain OR terms;
   // topic-qualified OR groups can unexpectedly collapse to zero results.
-  const query = `llm OR mcp OR agent created:>=${cutoff(90)} stars:>5`;
-  const params = new URLSearchParams({q: query, sort: 'updated', order: 'desc', per_page: String(CANDIDATE_LIMIT)});
+  const query = topic
+    ? `${topic.repo} created:>=${cutoff(30)} stars:>10`
+    : `llm OR mcp OR agent created:>=${cutoff(90)} stars:>5`;
+  const params = new URLSearchParams(topic
+    ? {q: query, sort: 'stars', order: 'desc', per_page: String(CANDIDATE_LIMIT)}
+    : {q: query, sort: 'updated', order: 'desc', per_page: String(CANDIDATE_LIMIT)});
   const headers: HeadersInit = {
     Accept: 'application/vnd.github+json',
     'X-GitHub-Api-Version': '2022-11-28',
@@ -123,11 +150,11 @@ function decodeEntities(value: string): string {
   return textarea.value;
 }
 
-export async function fetchVideos(settings: AISettings, signal?: AbortSignal): Promise<RawDiscovery[]> {
+export async function fetchVideos(settings: AISettings, signal?: AbortSignal, topics: Topic[] = []): Promise<RawDiscovery[]> {
   if (!settings.youtubeApiKey) return fetchCommunityVideos(signal);
   const params = new URLSearchParams({
     part: 'snippet',
-    q: 'new AI model OR LLM paper OR AI agent explained',
+    q: topics.length ? topics.map((topic) => topic.video).join(' OR ') : 'new AI model OR LLM paper OR AI agent explained',
     type: 'video',
     order: 'date',
     publishedAfter: `${cutoff(VIDEO_DAYS)}T00:00:00Z`,
@@ -221,7 +248,14 @@ async function fetchCommunityVideos(signal?: AbortSignal): Promise<RawDiscovery[
 }
 
 async function fetchHuggingFacePapers(signal?: AbortSignal): Promise<RawDiscovery[]> {
-  const records = await sourceJSON<Array<Record<string, any>>>(`https://huggingface.co/api/daily_papers?limit=${CANDIDATE_LIMIT}`, 'Hugging Face Papers', signal);
+  const days = [0, 1, 2].map(cutoff);
+  const settled = await Promise.allSettled(days.map((date) =>
+    sourceJSON<Array<Record<string, any>>>(`https://huggingface.co/api/daily_papers?date=${date}&limit=${CANDIDATE_LIMIT}`, 'Hugging Face Papers', signal)));
+  let records = settled.flatMap((result) => result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : []);
+  if (records.length === 0) {
+    records = await sourceJSON<Array<Record<string, any>>>(`https://huggingface.co/api/daily_papers?limit=${CANDIDATE_LIMIT}`, 'Hugging Face Papers', signal);
+  }
+  records = [...records].sort((a, b) => Number(b.paper?.upvotes ?? 0) - Number(a.paper?.upvotes ?? 0));
   return records.filter((record) => record.paper?.id && record.paper?.title).map(({paper}) => ({
     id: `paper:arxiv:${paper.id}`,
     category: 'papers',
@@ -271,11 +305,20 @@ async function fetchHackerNewsVideos(signal?: AbortSignal): Promise<RawDiscovery
 
 type SourceResult = {items: RawDiscovery[]; message?: string};
 
+function interleave<T>(lists: T[][]): T[] {
+  const out: T[] = [];
+  for (let index = 0; lists.some((list) => index < list.length); index++) {
+    lists.forEach((list) => { if (index < list.length) out.push(list[index]); });
+  }
+  return out;
+}
+
 async function withFallbacks(providers: Array<{name: string; run: () => Promise<RawDiscovery[]>}>, signal?: AbortSignal): Promise<SourceResult> {
   const items: RawDiscovery[] = [];
   const keys = new Set<string>();
   const messages: string[] = [];
-  for (const [index, provider] of providers.entries()) {
+  let failed = false;
+  for (const provider of providers) {
     signal?.throwIfAborted();
     try {
       const records = await provider.run();
@@ -285,33 +328,39 @@ async function withFallbacks(providers: Array<{name: string; run: () => Promise<
         identity.forEach((key) => keys.add(key));
         items.push(item);
       }
-      if (index > 0 && records.length > 0) messages.push(`Using ${provider.name} to fill this category.`);
-      if (items.length >= ITEMS_PER_SOURCE) break;
-      messages.push(`${provider.name} did not provide ${ITEMS_PER_SOURCE} items.`);
+      // Gather a wide pool so items you have not seen yet can be preferred.
+      if (items.length >= ITEMS_PER_SOURCE * 3) break;
     } catch (error) {
       signal?.throwIfAborted();
+      failed = true;
       messages.push((error as Error).message);
     }
   }
-  if (items.length === 0) throw new Error(messages.join(' '));
+  if (items.length === 0 && failed) throw new Error(messages.join(' '));
   return {items, message: messages.join(' ') || undefined};
 }
 
-type FetchResult = {items: RawDiscovery[]; reports: SourceReport[]; newCount: number};
+type FetchResult = {items: RawDiscovery[]; reports: SourceReport[]; newCount: number; topics: string[]};
 
-export async function fetchAllDiscoveries(settings: AISettings, signal?: AbortSignal, previouslySeen: readonly string[] = [], savedItems: readonly RawDiscovery[] = []): Promise<FetchResult> {
+export async function fetchAllDiscoveries(settings: AISettings, signal?: AbortSignal, previouslySeen: readonly string[] = [], savedItems: readonly RawDiscovery[] = [], topics: Topic[] = pickTopics()): Promise<FetchResult> {
   const sources = [
     {name: 'Papers', category: 'papers', run: () => withFallbacks([
-      {name: 'OpenAlex', run: () => fetchPapers(signal)},
       {name: 'Hugging Face Papers', run: () => fetchHuggingFacePapers(signal)},
+      {name: 'OpenAlex', run: () => fetchPapers(signal, topics)},
     ], signal)},
-    {name: 'Hugging Face', category: 'models', run: async (): Promise<SourceResult> => ({items: await fetchModels(signal)})},
-    {name: 'GitHub', category: 'tools', run: async (): Promise<SourceResult> => ({items: await fetchTools(settings, signal)})},
+    {name: 'Models', category: 'models', run: () => withFallbacks([
+      {name: 'Hugging Face trending', run: () => fetchModels(signal, 'trendingScore')},
+      {name: 'Hugging Face newest', run: () => fetchModels(signal, 'createdAt')},
+    ], signal)},
+    {name: 'Tools', category: 'tools', run: () => withFallbacks([
+      {name: 'GitHub', run: async () => interleave(await Promise.all(topics.map((topic) => fetchTools(settings, signal, topic).catch(() => [])))) },
+      {name: 'GitHub recent', run: () => fetchTools(settings, signal)},
+    ], signal)},
     {
       name: 'Videos',
       category: 'videos',
       run: () => withFallbacks([
-        ...(settings.youtubeApiKey ? [{name: 'YouTube', run: () => fetchVideos(settings, signal)}] : []),
+        ...(settings.youtubeApiKey ? [{name: 'YouTube', run: () => fetchVideos(settings, signal, topics)}] : []),
         {name: 'Community video index', run: () => fetchCommunityVideos(signal)},
         {name: 'Hacker News video index', run: () => fetchHackerNewsVideos(signal)},
       ], signal),
@@ -356,5 +405,5 @@ export async function fetchAllDiscoveries(settings: AISettings, signal?: AbortSi
     ].filter(Boolean);
     return {source, status: result.status === 'fulfilled' ? selected.length >= ITEMS_PER_SOURCE ? 'ok' : 'partial' : 'error', count: selected.length, message: messages.join(' ') || undefined};
   });
-  return {items, reports, newCount};
+  return {items, reports, newCount, topics: topics.map((topic) => topic.label)};
 }

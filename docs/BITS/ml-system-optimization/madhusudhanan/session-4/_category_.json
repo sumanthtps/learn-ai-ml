@@ -3,6 +3,6 @@
   "position": 4,
   "link": {
     "type": "generated-index",
-    "description": "Work, span and Brent's theorem, split search, partitioning and histograms, load balancing, GPU histograms, random forests at scale, and parallel ML algorithms from the slides. Class of Prof. Madhusudhanan B."
+    "description": "Work, span and Brent's theorem, split search, partitioning and histograms, load balancing, GPU histograms, random forests at scale, then from the slides: a 500-tree plan, oblivious trees, out-of-bag error and forests against boosting, and notes from an earlier kNN to CNN deck. Class of Prof. Madhusudhanan B."
   }
 }

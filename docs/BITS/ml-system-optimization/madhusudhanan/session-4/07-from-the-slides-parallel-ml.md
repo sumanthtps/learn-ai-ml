@@ -1,8 +1,8 @@
 ---
 id: bits-mlsom-s4-slides-parallel-ml
 title: "From the Slides: Parallel kNN, k-Means, Decision Trees, SVM, Gradient Descent and CNN"
-sidebar_label: "6 · From the slides (not yet covered)"
-sidebar_position: 6
+sidebar_label: "7 · From an earlier deck: kNN to CNN"
+sidebar_position: 7
 slug: /bits/mlso-madhusudhanan/session-4/slides-kmeans-svm-gd-cnn
 description: "Slide-only notes on parallel kNN, k-means, decision tree criteria and cost, random forest, SVM kernels, gradient descent and SGD, and CNN convolution, with the cost formulas, hand examples and a comparison table of how well each algorithm parallelises."
 tags: [bits, ml-system-optimization]
@@ -14,7 +14,7 @@ import Infographic from '@site/src/components/Infographic';
 
 :::note Source and status
 - Class of Prof. Madhusudhanan B, 29 November 2026; the recording is a numbered session of its own on this site (the lecturer's own count may differ).
-- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni), slides 4 to 64. **This chapter is from the slides, not yet covered in class.** The recording reached the random forest bootstrap; k-means, SVM, gradient descent, SGD and CNN were announced but not taught, and the kNN and tree-criterion slides were not read out. The random forest slides (34 to 37) sit in [the previous chapter](/docs/bits/mlso-madhusudhanan/session-4/random-forest-at-scale).
+- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni), slides 4 to 64. **This chapter is from an earlier deck file, not the deck taught in this class.** The class of 29 November 2026 followed `MLSO_Session_5_new.pptx` (Parallel Trees and Forests). Parallel kNN is now taught in [Session 5](/docs/bits/mlso-madhusudhanan/session-5/parallel-knn); SVM and gradient descent are the topic of the next deck. The recording reached the random forest bootstrap; k-means, SVM, gradient descent, SGD and CNN were announced but not taught, and the kNN and tree-criterion slides were not read out. The random forest slides (34 to 37) sit in [the previous chapter](/docs/bits/mlso-madhusudhanan/session-4/random-forest-at-scale).
 - Many slide formulas are embedded images. They are retyped here in KaTeX. Some embedded chart images came out blank on extraction; their content is written out in the bullets.
 - Code run with Python 3.12.4 and numpy 2.5.5, seeded. The worked numbers in the code (the six-point k-means set, the gradient communication figures) are chosen for the site and marked as such.
 - Time estimates (10 GFLOP/s per core, 67 TFLOPS GPU) are the deck's assumed or ideal figures, not measurements.
@@ -61,6 +61,10 @@ import Infographic from '@site/src/components/Infographic';
 - Before them, kNN is the first parallel algorithm of the module.
 
 ## Parallel k-nearest neighbours
+
+:::note Now taught in class
+- Parallel kNN was taught in the class of 6 December 2026. The full chapter is [Parallel kNN](/docs/bits/mlso-madhusudhanan/session-5/parallel-knn); this section keeps the slide-only summary.
+:::
 
 - Parts of this module were also taught in the other set: [Parallel kNN](/docs/bits/ml-system-optimization/session-4/parallel-knn).
 - kNN is a supervised, non-parametric, instance-based, lazy learning algorithm for classification and regression.

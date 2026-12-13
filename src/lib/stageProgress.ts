@@ -36,7 +36,7 @@ export function pct(done: number, total: number) {
 
 function resolve(link: PathLink, byId: Map<string, IndexedDoc>, read: ReadMap): ResolvedLink {
   if (link.docId) {
-    const doc = byId.get(link.docId);
+    const doc = byId.get(link.docId) ?? [...byId.values()].find((item) => item.id.toLowerCase() === link.docId!.toLowerCase());
     return {...link, href: doc?.permalink ?? null, read: Boolean(doc && read[doc.permalink])};
   }
   return {...link, href: link.to ?? null, read: false};

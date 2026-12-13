@@ -2,448 +2,416 @@ import Link from '@docusaurus/Link';
 import {useHistory, useLocation} from '@docusaurus/router';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import Layout from '@theme/Layout';
-import {useMemo, useRef, useState} from 'react';
+import {useMemo, useRef, useState, type ReactNode} from 'react';
+
 import {STAGES} from '@site/src/data/learningPath';
-import {SECTIONS, sectionOf, useDocsIndex} from '@site/src/lib/docsIndex';
+import {FORMATS, normalise, orderNotes, searchWords} from '@site/src/lib/catalogue';
+import {SECTIONS, sectionOf, useCourses, useDocsIndex, type DocSection, type IndexedDoc} from '@site/src/lib/docsIndex';
 import {setRead, useReadDocs} from '@site/src/lib/progress';
-import {useStudy} from '@site/src/lib/study';
-import {
-  FORMATS,
-  normalise,
-  orderNotes,
-  searchWords,
-} from '@site/src/lib/catalogue';
-import ReadingTime from '@site/src/components/Study/ReadingTime';
-import QueueButton from '@site/src/components/Study/QueueButton';
+import {toggleQueue, useStudy} from '@site/src/lib/study';
+
 import styles from './explore.module.css';
 
-const sorts = {
-  order: 'Course order',
-  title: 'A to Z',
-  reverse: 'Z to A',
-  shortest: 'Shortest first',
-  updated: 'Recently updated',
-};
-const statuses = {
-  all: 'All notes',
-  unread: 'Unread',
-  read: 'Completed',
-  queued: 'In reading queue',
-  annotated: 'With my notes',
-};
-const budgets = {
-  '': 'Any length',
-  '5': 'Up to 5 minutes',
-  '10': 'Up to 10 minutes',
-  '15': 'Up to 15 minutes',
-  '20': 'Up to 20 minutes',
-  '30': 'Up to 30 minutes',
-  '45': 'Up to 45 minutes',
-  '60': 'Up to 60 minutes',
-  '90': 'Up to 90 minutes',
-};
-function Choice({
-  label,
-  value,
-  options,
-  change,
-}: {
-  label: string;
-  value: string;
-  options: Record<string, string>;
-  change: (value: string) => void;
-}) {
+const SHELVES: Array<{key: string; label: string; sections?: string[]}> = [
+  {key: '', label: 'Everything'},
+  {key: 'courses', label: 'Courses', sections: ['bits']},
+  {key: 'foundations', label: 'Foundations', sections: ['stats', 'ml', 'dnn', 'cv', 'nlp', 'ir', 'specialised', 'drl']},
+  {key: 'engineering', label: 'Engineering', sections: ['genai', 'agentic-ai', 'mcp', 'llm-engineering', 'llm-evals', 'mlops', 'agentic-frontier', 'governance', 'seml', 'senior', 'research-papers', 'scaler']},
+  {key: 'practice', label: 'Practice', sections: ['code', 'cheatsheets', 'interviews', 'projects']},
+  {key: 'notes', label: 'Notes and more', sections: ['daily', 'misc', 'start']},
+];
+const SORTS: Record<string, string> = {order: 'Best match', title: 'A to Z', reverse: 'Z to A', shortest: 'Shortest first', updated: 'Recently updated'};
+const STATUSES: Record<string, string> = {all: 'All', unread: 'Unread', read: 'Read', queued: 'Queued', annotated: 'My notes'};
+const BUDGETS: Record<string, string> = {'': 'Any', '10': '≤ 10 min', '20': '≤ 20 min', '45': '≤ 45 min'};
+const LEGACY_BUDGETS = ['5', '15', '30', '60', '90'];
+const GROUPS: Record<string, string> = {collection: 'Collection', course: 'Course', stage: 'Path stage', none: 'List'};
+const PAGE = 24;
+const PREVIEW = 5;
+
+type Row = {doc: IndexedDoc; section: DocSection; title: string; haystack: string};
+type Group = {key: string; label: string; rows: Row[]; read: number};
+
+const trim = (permalink: string) => permalink.replace(/\/+$/, '');
+
+function Icon({name}: {name: 'search' | 'bookmark' | 'check' | 'filter' | 'close'}) {
+  const paths = {
+    search: <><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></>,
+    bookmark: <path d="M6 4h12v16l-6-4-6 4z" />,
+    check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+    filter: <path d="M4 6h16M7 12h10M10 18h4" />,
+    close: <path d="M6 6l12 12M18 6 6 18" />,
+  };
+  return <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
+function Facet({title, children}: {title: string; children: ReactNode}) {
   return (
-    <label className={styles.choice}>
-      {label}
-      <select
-        aria-label={label}
-        value={value}
-        onChange={(e) => change(e.target.value)}
-      >
-        {Object.entries(options).map(([k, v]) => (
-          <option key={k} value={k}>
-            {v}
-          </option>
-        ))}
-      </select>
-    </label>
+    <fieldset className={styles.facet}>
+      <legend>{title}</legend>
+      {children}
+    </fieldset>
   );
 }
 
 export default function Explore() {
   const docs = useDocsIndex();
+  const courses = useCourses();
   const read = useReadDocs();
   const study = useStudy();
   const history = useHistory();
   const location = useLocation();
-  const params = new URLSearchParams(useIsBrowser() ? location.search : '');
+  const isBrowser = useIsBrowser();
+  const params = new URLSearchParams(isBrowser ? location.search : '');
   const get = (key: string, fallback = '') => params.get(key) || fallback;
-  const query = get('q'),
-    tag = get('tag');
-  const known = (
-    key: string,
-    options: Record<string, unknown>,
-    fallback = '',
-  ) => (Object.hasOwn(options, get(key)) ? get(key) : fallback);
-  const format = known('format', FORMATS);
-  const budget = known('minutes', budgets);
-  const status = known('status', statuses, 'all');
-  const compact = get('view') === 'compact';
-  const [share, setShare] = useState('');
-  const [expanded, setExpanded] = useState(false);
-  const resultHead = useRef<HTMLHeadingElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const update = (key: string, value: string, replace = false) => {
-    const next = new URLSearchParams(location.search);
-    if (value) next.set(key, value);
-    else next.delete(key);
-    if (key !== 'page') next.delete('page');
-    history[replace ? 'replace' : 'push']({
-      pathname: location.pathname,
-      search: next.toString(),
-    });
-    setShare('');
-  };
-  const rows = useMemo(
-    () =>
-      docs.map((doc) => {
-        const section = sectionOf(doc);
-        return {
-          doc,
-          section,
-          haystack: normalise(
-            [
-              doc.title,
-              doc.description,
-              ...doc.tags,
-              section.label,
-              doc.dir,
-            ].join(' '),
-          ),
-        };
-      }),
-    [docs],
-  );
+  const pick = (key: string, options: Record<string, unknown>, fallback = '') => (Object.hasOwn(options, get(key)) ? get(key) : fallback);
 
-  const topics = useMemo(() => {
-    const counts = new Map<string, number>();
-    rows.forEach(({section}) =>
-      counts.set(section.key, (counts.get(section.key) ?? 0) + 1),
-    );
-    return Object.fromEntries(
-      SECTIONS.filter((s) => counts.has(s.key)).map((s) => [
-        s.key,
-        `${s.label} (${counts.get(s.key)})`,
-      ]),
-    );
-  }, [rows]);
-  const stages = useMemo(
-    () =>
-      Object.fromEntries(
-        STAGES.filter((s) => docs.some((d) => d.stage === s.id)).map((s) => [
-          s.id,
-          s.title,
-        ]),
-      ),
-    [docs],
-  );
-  const availableSorts = useMemo(
-    () =>
-      docs.some((d) => d.updatedAt)
-        ? sorts
-        : Object.fromEntries(
-            Object.entries(sorts).filter(([key]) => key !== 'updated'),
-          ),
-    [docs],
-  );
-  const sort = known('sort', availableSorts, 'order');
-  const topic = known('topic', topics),
-    stage = known('stage', stages);
-  const results = useMemo(() => {
-    const words = searchWords(query);
-    return rows
-      .filter(
-        ({doc, section, haystack}) =>
-          (!topic || section.key === topic) &&
-          (!stage || doc.stage === stage) &&
-          (!format || doc.formats.includes(format)) &&
-          (!tag || doc.tags.includes(tag)) &&
-          (!budget || doc.minutes <= Number(budget)) &&
-          words.every((word) => haystack.includes(word)) &&
-          (status !== 'read' || read[doc.permalink]) &&
-          (status !== 'unread' || !read[doc.permalink]) &&
-          (status !== 'queued' || study.queue.includes(doc.permalink)) &&
-          (status !== 'annotated' || study.notes[doc.permalink]),
-      )
-      .sort((a, b) => orderNotes(a.doc, b.doc, sort));
-  }, [
-    rows,
-    query,
-    topic,
-    stage,
-    format,
-    tag,
-    budget,
-    status,
-    read,
-    study,
-    sort,
-  ]);
-  const pageCount = Math.max(1, Math.ceil(results.length / 24));
-  const page = Math.max(
-    1,
-    Math.min(pageCount, Math.floor(Number(get('page'))) || 1),
-  );
-  const start = (page - 1) * 24;
-  const visitPage = (p: number) => {
-    update('page', String(p));
-    resultHead.current?.focus();
+  const query = get('q');
+  const tag = get('tag');
+  const shelf = pick('shelf', Object.fromEntries(SHELVES.map((s) => [s.key, s])));
+  const format = pick('format', FORMATS);
+  const minutes = BUDGETS[get('minutes')] !== undefined || LEGACY_BUDGETS.includes(get('minutes')) ? get('minutes') : '';
+  const status = pick('status', STATUSES, 'all');
+  const sort = pick('sort', SORTS, 'order');
+  const compact = get('view') === 'compact';
+  const group = pick('group', GROUPS, query || tag ? 'none' : 'collection');
+  const shown = Math.max(1, Math.floor(Number(get('page'))) || 1) * PAGE;
+
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [copied, setCopied] = useState('');
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const update = (changes: Record<string, string>, replace = false) => {
+    const next = new URLSearchParams(location.search);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    if (!('page' in changes)) next.delete('page');
+    history[replace ? 'replace' : 'push']({pathname: location.pathname, search: next.toString()});
+    setCopied('');
   };
-  const chips = [
-    ['q', query],
-    ['topic', topics[topic] || topic],
-    ['stage', stages[stage] || stage],
-    ['format', FORMATS[format] || format],
-    ['minutes', budget && budgets[budget as keyof typeof budgets]],
-    ['tag', tag],
-    [
-      'status',
-      status === 'all' ? '' : statuses[status as keyof typeof statuses],
-    ],
-  ].filter(([, value]) => value);
-  const reset = () => {
+
+  const rows = useMemo<Row[]>(() => docs.map((doc) => {
+    const section = sectionOf(doc);
+    return {doc, section, title: normalise(doc.title), haystack: normalise([doc.title, doc.description, ...doc.tags, section.label, doc.dir].join(' '))};
+  }), [docs]);
+
+  const shelfSections = SHELVES.find((s) => s.key === shelf)?.sections;
+  const topicOptions = useMemo(() => SECTIONS.filter((s) => !shelfSections || shelfSections.includes(s.key)), [shelfSections]);
+  const topic = topicOptions.some((s) => s.key === get('topic')) ? get('topic') : '';
+  const stage = STAGES.some((s) => s.id === get('stage')) ? get('stage') : '';
+  const words = searchWords(query);
+
+  const matches = (row: Row, skip?: 'topic' | 'format' | 'status' | 'minutes' | 'shelf') => {
+    const {doc, section, haystack} = row;
+    return (skip === 'shelf' || !shelfSections || shelfSections.includes(section.key))
+      && (skip === 'topic' || !topic || section.key === topic)
+      && (!stage || doc.stage === stage)
+      && (skip === 'format' || !format || doc.formats.includes(format))
+      && (!tag || doc.tags.includes(tag))
+      && (skip === 'minutes' || !minutes || doc.minutes <= Number(minutes))
+      && words.every((word) => haystack.includes(word))
+      && (skip === 'status' || status === 'all'
+        || (status === 'read' && Boolean(read[doc.permalink]))
+        || (status === 'unread' && !read[doc.permalink])
+        || (status === 'queued' && study.queue.includes(doc.permalink))
+        || (status === 'annotated' && Boolean(study.notes[doc.permalink])));
+  };
+
+  const results = useMemo(() => {
+    const list = rows.filter((row) => matches(row));
+    const score = (row: Row) => words.reduce((sum, word) => sum + (row.title.includes(word) ? 3 : 0) + (row.title.startsWith(word) ? 2 : 0), 0);
+    return list.sort((a, b) => (words.length && sort === 'order' ? score(b) - score(a) : 0) || orderNotes(a.doc, b.doc, sort));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, query, shelf, topic, stage, format, tag, minutes, status, sort, read, study]);
+
+  const count = (skip: Parameters<typeof matches>[1], test: (row: Row) => boolean) => rows.filter((row) => matches(row, skip) && test(row)).length;
+  const shelfCounts = useMemo(() => new Map(SHELVES.map((s) => [s.key, count('shelf', (row) => !s.sections || s.sections.includes(row.section.key))])),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rows, query, topic, stage, format, tag, minutes, status, read, study]);
+  const topicCounts = new Map(topicOptions.map((s) => [s.key, count('topic', (row) => row.section.key === s.key)]));
+  const formatCounts = new Map(Object.keys(FORMATS).map((key) => [key, count('format', (row) => row.doc.formats.includes(key))]));
+
+  const courseOf = useMemo(() => {
+    const map = new Map<string, string>();
+    courses.forEach((course) => course.sessions.forEach((session) => session.lectures.forEach((lecture) =>
+      [...lecture.parts.map((part) => part.permalink), lecture.overview, lecture.revision, lecture.questions]
+        .forEach((link) => link && map.set(trim(link), course.title)))));
+    return map;
+  }, [courses]);
+
+  const groups = useMemo<Group[]>(() => {
+    if (group === 'none') return [];
+    const byKey = new Map<string, Group>();
+    const order: string[] = [];
+    const add = (key: string, label: string, row: Row) => {
+      const entry = byKey.get(key) ?? {key, label, rows: [], read: 0};
+      entry.rows.push(row);
+      if (read[row.doc.permalink]) entry.read += 1;
+      byKey.set(key, entry);
+    };
+    if (group === 'collection') {
+      order.push(...SECTIONS.map((s) => s.key));
+      results.forEach((row) => add(row.section.key, row.section.label, row));
+    } else if (group === 'stage') {
+      order.push(...STAGES.map((s) => s.id), 'none');
+      results.forEach((row) => {
+        const found = STAGES.find((s) => s.id === row.doc.stage);
+        if (found) add(found.id, found.number ? `${found.number} · ${found.title}` : found.title, row);
+        else add('none', 'Not on the path', row);
+      });
+    } else {
+      order.push(...courses.map((c) => c.title), 'none');
+      results.forEach((row) => {
+        const title = courseOf.get(trim(row.doc.permalink));
+        add(title ?? 'none', title ?? 'Not part of a course', row);
+      });
+    }
+    return [...byKey.values()].sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+  }, [group, results, read, courses, courseOf]);
+
+  const active: Array<[string, string]> = [
+    ['q', query && `“${query}”`],
+    ['topic', topic && (SECTIONS.find((s) => s.key === topic)?.label ?? topic)],
+    ['stage', stage && (STAGES.find((s) => s.id === stage)?.title ?? stage)],
+    ['format', format && FORMATS[format]],
+    ['minutes', minutes && `≤ ${minutes} min`],
+    ['tag', tag && `#${tag}`],
+    ['status', status !== 'all' ? STATUSES[status] : ''],
+  ].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  const clearAll = () => {
     const next = new URLSearchParams();
-    if (sort !== 'order') next.set('sort', sort);
-    if (compact) next.set('view', 'compact');
+    if (shelf) next.set('shelf', shelf);
     history.push({pathname: location.pathname, search: next.toString()});
-    setShare('');
     searchRef.current?.focus();
   };
-  return (
-    <Layout
-      title="Explore the library"
-      description="Find field notes, labs, practice questions and projects by topic, reading time or stage."
-    >
-      <main className="study-page">
-        <header className="study-heading">
-          <div>
-            <h1>Library</h1>
-            <p>
-              {docs.length} notes across {Object.keys(topics).length}{' '}
-              collections.
-            </p>
+
+  const best = words.length && sort === 'order' && results.length ? results[0] : null;
+  const labs = docs.filter((doc) => doc.formats.includes('lab')).length;
+
+  const renderRow = (row: Row, featured = false) => {
+    const {doc, section} = row;
+    const isRead = Boolean(read[doc.permalink]);
+    const queued = study.queue.includes(doc.permalink);
+    return (
+      <li key={doc.permalink} className={styles.row} data-read={isRead} data-featured={featured || undefined}>
+        <div className={styles.rowMain}>
+          <div className={styles.rowMeta}>
+            <span>{section.label}</span>
+            <span>{doc.minutes} min</span>
+            {doc.formats.filter((f) => f !== 'diagram').map((f) => <span key={f} className={styles.badge} data-format={f}>{f === 'lab' ? 'Lab' : f === 'python' ? 'Code' : f === 'practice' ? 'Practice' : 'Project'}</span>)}
+            {isRead && <span className={styles.readMark}><Icon name="check" /> Read</span>}
           </div>
-          <Link className="study-action" to="/desk">
-            My study desk
-          </Link>
-        </header>
-        <section
-          className={styles.filters}
-          aria-label="Search and filter notes"
-        >
+          <Link to={doc.permalink} className={styles.rowTitle}>{doc.title}</Link>
+          {!compact && doc.description && <p className={styles.rowText}>{doc.description}</p>}
+          {!compact && doc.tags.length > 0 && (
+            <div className={styles.tags}>
+              {doc.tags.slice(0, 4).map((t) => <button type="button" key={t} onClick={() => update({tag: t})}>#{t}</button>)}
+            </div>
+          )}
+        </div>
+        <div className={styles.rowActions}>
+          <button type="button" aria-pressed={queued} title={queued ? 'Remove from reading queue' : 'Add to reading queue'}
+            aria-label={`${queued ? 'Remove from' : 'Add to'} reading queue: ${doc.title}`} onClick={() => toggleQueue(doc.permalink)}>
+            <Icon name="bookmark" />
+          </button>
+          <button type="button" aria-pressed={isRead} title={isRead ? 'Mark unread' : 'Mark read'}
+            aria-label={`${isRead ? 'Mark unread' : 'Mark read'}: ${doc.title}`} onClick={() => setRead(doc.permalink, !isRead)}>
+            <Icon name="check" />
+          </button>
+        </div>
+      </li>
+    );
+  };
+
+  const listRows = best ? results.slice(1) : results;
+
+  return (
+    <Layout title="Library" description="Search and browse every note, lab, course session and project by shelf, collection, format and reading time.">
+      <main className={styles.page}>
+        <header className={styles.head}>
+          <h1>Library</h1>
+          <p>{docs.length} notes · {courses.length} courses · {labs} with interactive labs</p>
           <label className={styles.search}>
-            Search the library
+            <Icon name="search" />
+            <span className={styles.srOnly}>Search the library</span>
             <input
               ref={searchRef}
               type="search"
               value={query}
-              placeholder="Try gradient descent or PyTorch"
-              onChange={(e) => update('q', e.target.value, true)}
+              placeholder="Search notes, topics, tags…"
+              onChange={(event) => update({q: event.target.value}, true)}
             />
+            {query && <button type="button" aria-label="Clear search" onClick={() => update({q: ''}, true)}><Icon name="close" /></button>}
           </label>
-          <div className={styles.mainFilters}>
-            <Choice
-              label="Format"
-              value={format}
-              options={{'': 'All formats', ...FORMATS}}
-              change={(v) => update('format', v)}
-            />
-            <button
-              className="study-action"
-              aria-expanded={expanded}
-              aria-controls="library-filters"
-              onClick={() => setExpanded(!expanded)}
-            >
-              Filters
-            </button>
-          </div>
-          <div
-            id="library-filters"
-            className={styles.filterGrid}
-            hidden={!expanded}
-          >
-            <Choice
-              label="Collection"
-              value={topic}
-              options={{'': 'All collections', ...topics}}
-              change={(v) => update('topic', v)}
-            />
-            <Choice
-              label="Reading time"
-              value={budget}
-              options={budgets}
-              change={(v) => update('minutes', v)}
-            />
-            <Choice
-              label="Reading status"
-              value={status}
-              options={statuses}
-              change={(v) => update('status', v)}
-            />
-            <Choice
-              label="Path stage"
-              value={stage}
-              options={{'': 'All stages', ...stages}}
-              change={(v) => update('stage', v)}
-            />
-          </div>
-          {chips.length > 0 && (
-            <div className={styles.chips}>
-              {chips.map(([k, v]) => (
-                <button
-                  className="study-action"
-                  key={k}
-                  aria-label={`Remove filter ${v}`}
-                  onClick={() => update(k, '')}
-                >
-                  {v} ×
-                </button>
-              ))}
-              <button className="study-link" onClick={reset}>
-                Clear filters
+          <nav className={styles.shelves} aria-label="Shelves">
+            {SHELVES.map((s) => (
+              <button type="button" key={s.key} aria-pressed={shelf === s.key} onClick={() => update({shelf: s.key, topic: ''})}>
+                {s.label} <span>{shelfCounts.get(s.key) ?? 0}</span>
               </button>
-            </div>
-          )}
-        </section>
-        <div className={styles.toolbar}>
-          <div>
-            <h2 ref={resultHead} tabIndex={-1}>
-              Library results
-            </h2>
-            <span role="status">
-              {results.length
-                ? `${start + 1}–${Math.min(start + 24, results.length)} of ${results.length} notes`
-                : 'No matching notes'}
-            </span>
-          </div>
-          <div className="study-actions">
-            <Choice
-              label="Sort"
-              value={sort}
-              options={availableSorts}
-              change={(v) => update('sort', v)}
-            />
-            <button
-              className="study-action"
-              aria-pressed={compact}
-              onClick={() => update('view', compact ? '' : 'compact')}
-            >
-              Compact view
-            </button>
-            <button
-              className="study-action"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(window.location.href);
-                  setShare('Link copied.');
-                } catch {
-                  setShare(
-                    'Copy the address from your browser to share these filters.',
-                  );
-                }
-              }}
-            >
-              Share view
-            </button>
-          </div>
-        </div>
-        {share && <p role="status">{share}</p>}
-        {!!results.length && (
-          <ul className={styles.results} data-compact={compact}>
-            {results.slice(start, start + 24).map(({doc, section}) => (
-              <li key={doc.permalink}>
-                <div className={styles.body}>
-                  <div className={styles.meta}>
-                    {section.label}
-                    <span>·</span>
-                    <ReadingTime doc={doc} />
-                    {doc.formats.includes('lab') && <b>Lab</b>}
-                  </div>
-                  <Link to={doc.permalink} className={styles.title}>
-                    {doc.title}
-                  </Link>
-                  {!compact && (
-                    <>
-                      {doc.description && <p>{doc.description}</p>}
-                      <div className={styles.tags}>
-                        {doc.tags.slice(0, 4).map((t) => (
-                          <button
-                            key={t}
-                            aria-label={`Filter by tag ${t}`}
-                            onClick={() => update('tag', t)}
-                          >
-                            {t}
-                          </button>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-                <div className={styles.rowActions}>
-                  <QueueButton path={doc.permalink} title={doc.title} />
-                  <button
-                    className="study-action"
-                    aria-pressed={Boolean(read[doc.permalink])}
-                    onClick={() => setRead(doc.permalink, !read[doc.permalink])}
-                  >
-                    {read[doc.permalink] ? '✓ Read' : 'Mark read'}
-                  </button>
-                </div>
-              </li>
             ))}
-          </ul>
-        )}
-        {!results.length && (
-          <div className="study-empty">
-            <h3>No notes match these filters</h3>
-            <p>Remove a filter or try a broader search term.</p>
-            <button className="study-action" onClick={reset}>
-              Show all notes
-            </button>
-          </div>
-        )}
-        {pageCount > 1 && (
-          <nav className={styles.pager} aria-label="Library pages">
-            <button
-              className="study-action"
-              disabled={page === 1}
-              onClick={() => visitPage(page - 1)}
-            >
-              Previous
-            </button>
-            <label>
-              Page{' '}
-              <select
-                aria-label="Results page"
-                value={page}
-                onChange={(e) => visitPage(Number(e.target.value))}
-              >
-                {Array.from({length: pageCount}, (_, i) => (
-                  <option key={i}>{i + 1}</option>
-                ))}
-              </select>{' '}
-              of {pageCount}
-            </label>
-            <button
-              className="study-action"
-              disabled={page === pageCount}
-              onClick={() => visitPage(page + 1)}
-            >
-              Next
-            </button>
           </nav>
-        )}
+        </header>
+
+        <div className={styles.layout}>
+          <aside className={styles.rail} data-open={filtersOpen} aria-label="Filters">
+            <div className={styles.railHead}>
+              <strong>Filters</strong>
+              <button type="button" className={styles.railClose} aria-label="Close filters" onClick={() => setFiltersOpen(false)}><Icon name="close" /></button>
+            </div>
+            <Facet title="Collection">
+              <ul className={styles.topicList}>
+                <li><button type="button" aria-pressed={!topic} onClick={() => update({topic: ''})}>All collections</button></li>
+                {topicOptions.filter((s) => (topicCounts.get(s.key) ?? 0) > 0 || s.key === topic).map((s) => (
+                  <li key={s.key}>
+                    <button type="button" aria-pressed={topic === s.key} onClick={() => update({topic: topic === s.key ? '' : s.key})}>
+                      {s.label}<span>{topicCounts.get(s.key) ?? 0}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Facet>
+            <Facet title="Format">
+              <div className={styles.chips}>
+                {Object.entries(FORMATS).map(([key, label]) => (
+                  <button type="button" key={key} aria-pressed={format === key} disabled={!formatCounts.get(key) && format !== key}
+                    onClick={() => update({format: format === key ? '' : key})}>
+                    {label} <span>{formatCounts.get(key) ?? 0}</span>
+                  </button>
+                ))}
+              </div>
+            </Facet>
+            <Facet title="Reading time">
+              <div className={styles.segmented}>
+                {Object.entries(BUDGETS).map(([key, label]) => (
+                  <button type="button" key={key || 'any'} aria-pressed={minutes === key} onClick={() => update({minutes: key})}>{label}</button>
+                ))}
+              </div>
+            </Facet>
+            <Facet title="Show">
+              <div className={styles.segmented}>
+                {Object.entries(STATUSES).map(([key, label]) => (
+                  <button type="button" key={key} aria-pressed={status === key} onClick={() => update({status: key === 'all' ? '' : key})}>{label}</button>
+                ))}
+              </div>
+            </Facet>
+            <Facet title="Learning path stage">
+              <select value={stage} onChange={(event) => update({stage: event.target.value})} aria-label="Learning path stage">
+                <option value="">Any stage</option>
+                {STAGES.filter((s) => docs.some((d) => d.stage === s.id)).map((s) => (
+                  <option key={s.id} value={s.id}>{s.number ? `${s.number} · ` : ''}{s.title}</option>
+                ))}
+              </select>
+            </Facet>
+            {active.length > 0 && <button type="button" className={styles.clearAll} onClick={clearAll}>Clear all filters</button>}
+          </aside>
+
+          <section className={styles.results} aria-labelledby="results-heading">
+            <div className={styles.toolbar}>
+              <h2 id="results-heading" role="status">
+                {results.length ? `${results.length} ${results.length === 1 ? 'note' : 'notes'}` : 'No notes match'}
+              </h2>
+              <button type="button" className={styles.filterButton} onClick={() => setFiltersOpen(true)}>
+                <Icon name="filter" /> Filters{active.length ? ` · ${active.length}` : ''}
+              </button>
+              <div className={styles.segmented} role="group" aria-label="Group by">
+                {Object.entries(GROUPS).map(([key, label]) => (
+                  <button type="button" key={key} aria-pressed={group === key} onClick={() => update({group: key})}>{label}</button>
+                ))}
+              </div>
+              <label className={styles.sort}>
+                <span className={styles.srOnly}>Sort</span>
+                <select value={sort} onChange={(event) => update({sort: event.target.value === 'order' ? '' : event.target.value})}>
+                  {Object.entries(SORTS).filter(([key]) => key !== 'updated' || docs.some((d) => d.updatedAt)).map(([key, label]) => (
+                    <option key={key} value={key}>{key === 'order' && !words.length ? 'Course order' : label}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className={styles.textButton} aria-pressed={compact} onClick={() => update({view: compact ? '' : 'compact'})}>
+                {compact ? 'Detailed' : 'Compact'}
+              </button>
+              <button type="button" className={styles.textButton} onClick={async () => {
+                try { await navigator.clipboard.writeText(window.location.href); setCopied('Link copied'); }
+                catch { setCopied('Copy the address bar to share'); }
+              }}>{copied || 'Share'}</button>
+            </div>
+
+            {active.length > 0 && (
+              <div className={styles.active}>
+                {active.map(([key, label]) => (
+                  <button type="button" key={key} onClick={() => update({[key]: ''})} aria-label={`Remove filter ${label}`}>
+                    {label} <Icon name="close" />
+                  </button>
+                ))}
+                <button type="button" className={styles.clearLink} onClick={clearAll}>Clear all</button>
+              </div>
+            )}
+
+            {best && (
+              <div className={styles.best}>
+                <p className={styles.bestLabel}>Best match</p>
+                <ul className={styles.list}>{renderRow(best, true)}</ul>
+              </div>
+            )}
+
+            {results.length > 0 && group !== 'none' && (
+              <>
+                {groups.length > 1 && (
+                  <nav className={styles.jump} aria-label="Jump to a group">
+                    {groups.map((g) => <a key={g.key} href={`#group-${g.key}`}>{g.label} <span>{g.rows.length}</span></a>)}
+                  </nav>
+                )}
+                {groups.map((g) => {
+                  const open = openGroups.has(g.key) || groups.length === 1;
+                  const visible = open ? g.rows : g.rows.slice(0, PREVIEW);
+                  const percent = Math.round((g.read / g.rows.length) * 100);
+                  return (
+                    <section key={g.key} id={`group-${g.key}`} className={styles.group}>
+                      <header className={styles.groupHead}>
+                        <h3>{g.label}</h3>
+                        <span>{g.rows.length} notes · {g.read} read</span>
+                        <span className={styles.bar} role="progressbar" aria-label={`${g.label} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width: `${percent}%`}} /></span>
+                      </header>
+                      <ul className={styles.list} data-compact={compact}>{visible.map((row) => renderRow(row))}</ul>
+                      {g.rows.length > PREVIEW && groups.length > 1 && (
+                        <button type="button" className={styles.more} aria-expanded={open} onClick={() => setOpenGroups((current) => {
+                          const next = new Set(current);
+                          if (next.has(g.key)) next.delete(g.key); else next.add(g.key);
+                          return next;
+                        })}>
+                          {open ? 'Show fewer' : `Show all ${g.rows.length}`}
+                        </button>
+                      )}
+                    </section>
+                  );
+                })}
+              </>
+            )}
+
+            {listRows.length > 0 && group === 'none' && (
+              <>
+                <ul className={styles.list} data-compact={compact}>{listRows.slice(0, shown).map((row) => renderRow(row))}</ul>
+                {listRows.length > shown && (
+                  <button type="button" className={styles.more} onClick={() => update({page: String(shown / PAGE + 1)}, true)}>
+                    Show {Math.min(PAGE, listRows.length - shown)} more · {listRows.length - shown} left
+                  </button>
+                )}
+              </>
+            )}
+
+            {!results.length && (
+              <div className={styles.empty}>
+                <h3>Nothing matches yet</h3>
+                <p>Try fewer words, another shelf, or remove a filter.</p>
+                <button type="button" className={styles.more} onClick={() => { history.push({pathname: location.pathname, search: ''}); searchRef.current?.focus(); }}>
+                  Show the whole library
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+        {filtersOpen && <button type="button" className={styles.scrim} aria-label="Close filters" onClick={() => setFiltersOpen(false)} />}
       </main>
     </Layout>
   );

@@ -31,11 +31,40 @@ function firstDocId(item: Item): string | undefined {
 
 function unitKeyOf(item: Item, depth: number): string {
   const id = firstDocId(item);
-  return id ? id.split('/').slice(0, depth).join('/') : '';
+  const key = id ? id.split('/').slice(0, depth).join('/') : '';
+  return key.toLowerCase() === 'bits' ? 'BITS' : key;
 }
 
 function tagUnit(item: Item, unit: string): Item {
   return {...item, customProps: {...item.customProps, unit}};
+}
+
+/** github-slugger rules, which Docusaurus uses for generated-index addresses. */
+function slugOf(label: string): string {
+  return label.toLowerCase().trim().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+}
+
+/**
+ * A stage holding one folder shows that folder's contents directly, so the
+ * reader does not open "Machine learning" only to find "Machine Learning".
+ * The folder's overview page moves to the stage with its address unchanged.
+ */
+function flattenSingle(children: Item[]): {items: Item[]; link?: Item['link']} {
+  const only = children.length === 1 && children[0].type === 'category' ? children[0] : null;
+  if (!only || !only.items?.length) return {items: children};
+  const label = String(only.label ?? '');
+  const items = only.items.map((child) => ({
+    ...child,
+    customProps: {...child.customProps, unit: only.customProps?.unit, unitLabel: label},
+  }));
+  const link = only.link?.type === 'generated-index'
+    ? {slug: `/category/${slugOf(label)}`, title: label, ...only.link}
+    : only.link;
+  return {items, link};
+}
+
+function heading(text: string): Item {
+  return {type: 'html', value: text, className: 'sidebar-heading', defaultStyle: true};
 }
 
 function stageCategory(
@@ -44,10 +73,12 @@ function stageCategory(
   number: number | null,
   optional: boolean,
   items: Item[],
+  link?: Item['link'],
 ): Item {
   return {
     type: 'category',
     label,
+    ...(link ? {link} : {}),
     collapsible: true,
     collapsed: true,
     className: ['sidebar-stage', optional && 'sidebar-stage--optional'].filter(Boolean).join(' '),
@@ -92,7 +123,14 @@ export function groupIntoStages(items: Item[]): Item[] {
       continue;
     }
     const label = stage.number === null ? stage.sidebarLabel : `${stage.number} · ${stage.sidebarLabel}`;
-    grouped.push(stageCategory(stage.id, label, stage.number, Boolean(stage.optional), children));
+    if (stage.number !== null && !grouped.some((item) => item.className === 'sidebar-heading')) {
+      grouped.push(heading('Learning path'));
+    }
+    if (stage.number === null && stage.id !== 'start' && grouped.filter((item) => item.className === 'sidebar-heading').length === 1) {
+      grouped.push(heading('Electives and reference'));
+    }
+    const {items: stageItems, link} = flattenSingle(children);
+    grouped.push(stageCategory(stage.id, label, stage.number, Boolean(stage.optional), stageItems, link));
   }
 
   const leftovers = seen.filter((unit) => !claimed.has(unit)).flatMap((unit) => units.get(unit)!);

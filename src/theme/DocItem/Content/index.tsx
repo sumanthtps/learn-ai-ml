@@ -257,12 +257,11 @@ export default function ContentWrapper(props: Props): JSX.Element {
 
       <FloatingLauncher>
         <button ref={trigger} type="button" className={styles.toolsLauncher} id="chapter-tools-trigger"
-          aria-haspopup="dialog" aria-expanded={toolsOpen} aria-controls="chapter-tools"
+          aria-haspopup="dialog" aria-expanded={toolsOpen} aria-controls="chapter-tools" aria-label="Study tools" title="Study tools"
           onClick={() => setActive(current => current === 'study' ? null : 'study')}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
             <path d="M3 4.5c3.2-.8 6.3-.3 9 1.4 2.7-1.7 5.8-2.2 9-1.4v14c-3.2-.8-6.3-.3-9 1.4-2.7-1.7-5.8-2.2-9-1.4zM12 6v14" />
           </svg>
-          Study tools
         </button>
       </FloatingLauncher>
       {dock && createPortal(

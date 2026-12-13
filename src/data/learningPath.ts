@@ -122,8 +122,25 @@ export const STAGES: Stage[] = [
     tone: 'sky',
   },
   {
-    id: 'deep-learning',
+    id: 'bits',
     number: 3,
+    title: 'BITS course notes',
+    sidebarLabel: 'BITS courses',
+    kicker: 'Course notes for the BITS AI and ML programme',
+    summary:
+      'Large language models for generative AI: an NLP primer, then foundations, tokenization, embeddings, pre-training, scaling laws and domain adaptation. More BITS subjects follow.',
+    units: ['BITS'],
+    milestone: {
+      label: 'Course map',
+      docId: 'BITS/llm-for-gen-ai/bits-llm-course-map',
+      note: 'Start here for the module plan and how the notes map to it.',
+    },
+    outcomes: ['I can explain how an LLM is tokenized, embedded, pre-trained and scaled.'],
+    tone: 'sky',
+  },
+  {
+    id: 'deep-learning',
+    number: 4,
     title: 'Deep learning and vision',
     sidebarLabel: 'Deep learning & vision',
     kicker: 'From perceptrons to transformers, and from pixels to detections',
@@ -151,7 +168,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'language',
-    number: 4,
+    number: 5,
     title: 'Language and retrieval',
     sidebarLabel: 'Language & retrieval',
     kicker: 'NLP, search and the papers behind modern LLMs',
@@ -172,7 +189,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'llm-apps',
-    number: 5,
+    number: 6,
     title: 'Building with LLMs',
     sidebarLabel: 'Building with LLMs',
     kicker: 'LangChain, RAG, tools and agents',
@@ -199,7 +216,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'llm-engineering',
-    number: 6,
+    number: 7,
     title: 'LLM engineering',
     sidebarLabel: 'LLM engineering',
     kicker: 'Adapt, serve and scale models',
@@ -220,7 +237,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'agents',
-    number: 7,
+    number: 8,
     title: 'Agents and tools',
     sidebarLabel: 'Agents & MCP',
     kicker: 'LangGraph, the Model Context Protocol and the agent frontier',
@@ -240,7 +257,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'production',
-    number: 8,
+    number: 9,
     title: 'Evaluate, secure and ship',
     sidebarLabel: 'Evaluate, secure & ship',
     kicker: 'Evals, data, operations and governance',
@@ -268,7 +285,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'projects',
-    number: 9,
+    number: 10,
     title: 'Real systems and senior craft',
     sidebarLabel: 'Real systems & craft',
     kicker: 'End-to-end projects, system design and technical leadership',
@@ -278,7 +295,7 @@ export const STAGES: Stage[] = [
     milestone: {
       label: 'Enterprise RAG, session 1',
       docId: 'projects/enterprise-rag/enterprise-rag-session-1',
-      note: 'Start with the project that pulls stages 5 to 8 together.',
+      note: 'Start with the project that pulls stages 6 to 9 together.',
     },
     outcomes: [
       'I can build, secure and deploy a production-style LLM system.',
@@ -288,7 +305,7 @@ export const STAGES: Stage[] = [
   },
   {
     id: 'interviews',
-    number: 10,
+    number: 11,
     title: 'Get interview-ready',
     sidebarLabel: 'Interview-ready',
     kicker: '400 practical questions, labs and mocks',
@@ -304,28 +321,11 @@ export const STAGES: Stage[] = [
     tone: 'rose',
   },
   {
-    id: 'bits',
-    number: 11,
-    title: 'BITS course notes',
-    sidebarLabel: 'BITS',
-    kicker: 'Course notes for the BITS AI and ML programme',
-    summary:
-      'Large language models for generative AI: an NLP primer, then foundations, tokenization, embeddings, pre-training, scaling laws and domain adaptation. More BITS subjects follow.',
-    units: ['BITS'],
-    milestone: {
-      label: 'Course map',
-      docId: 'BITS/llm-for-gen-ai/bits-llm-course-map',
-      note: 'Start here for the module plan and how the notes map to it.',
-    },
-    outcomes: ['I can explain how an LLM is tokenized, embedded, pre-trained and scaled.'],
-    tone: 'sky',
-  },
-  {
     id: 'elective-rl',
     number: null,
     title: 'Elective: reinforcement learning',
     sidebarLabel: 'Elective · RL',
-    kicker: 'Optional lane, any time after stage 3',
+    kicker: 'Optional lane, any time after stage 4',
     summary:
       'The agent-environment loop through DQN, PPO and GRPO to deploying a policy. GRPO connects straight back to how reasoning LLMs are trained.',
     units: ['theory/drl'],

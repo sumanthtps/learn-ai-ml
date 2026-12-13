@@ -60,6 +60,43 @@ starting the bridge. Keep its token private.
 Run `npm run test:ask-ai` to check provider routing and the bridge without
 making paid model calls.
 
+### Accounts: guest by default, Google sign-in to sync
+
+Everyone reads as a guest, and notes, queue, recall cards and progress stay in
+the browser. Signing in with Google (the **Guest** button in the navbar) saves
+the same data to Supabase so it follows the reader across devices. On first
+sign-in the browser's data is merged into the account: read chapters and
+progress are combined, queues and recall cards are joined, and if both copies
+hold a different note for one chapter, both texts are kept. AI keys, the bridge
+token and Ask AI chats are never uploaded. Without the two variables below, the
+button is hidden and the site behaves exactly as before.
+
+One-time setup:
+
+1. Create a project at supabase.com. In **SQL Editor**, run
+   `supabase/migrations/20261206000000_learner_state.sql`. It creates the
+   `learner_state` table with row-level security, so each signed-in reader can
+   only read and change their own rows.
+2. In Google Cloud Console, create an OAuth client of type **Web application**.
+   Add `https://<project-ref>.supabase.co/auth/v1/callback` as an authorised
+   redirect URI.
+3. In Supabase, open **Authentication → Sign In / Providers → Google**, turn it
+   on and paste the client ID and secret.
+4. In **Authentication → URL Configuration**, set the Site URL to
+   `https://learn-ai-ml.site` and add these redirect URLs:
+   `https://learn-ai-ml.site/**`, `https://www.learn-ai-ml.site/**` and
+   `http://localhost:3000/**`.
+5. Copy the project URL and the publishable (anon) key from **Project Settings →
+   API**. Add them in Vercel as `SUPABASE_URL` and `SUPABASE_ANON_KEY`, then
+   redeploy. The anon key is meant to be public; row-level security protects
+   the data. Never put the service-role key in this site.
+6. Locally: `SUPABASE_URL=... SUPABASE_ANON_KEY=... npm start` (the values are
+   also listed in `.env.example`).
+
+Signed-in readers can sync on demand, sign out (this browser keeps its copy) or
+delete their saved data from the account menu. Run `npm run test:cloud` to
+check the merge rules and the table's security policy without a live project.
+
 ### Build
 
 ```

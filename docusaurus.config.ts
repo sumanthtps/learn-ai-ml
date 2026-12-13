@@ -36,6 +36,11 @@ const config: Config = {
   url: pagesOrigin || "https://learn-ai-ml.site",
   baseUrl,
 
+  customFields: {
+    supabaseUrl: process.env.SUPABASE_URL ?? "",
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY ?? "",
+  },
+
   onBrokenLinks: "throw",
   i18n: {
     defaultLocale: "en",
@@ -56,7 +61,7 @@ const config: Config = {
           rehypePlugins: [[katex, { output: "html" }]],
         },
         theme: {
-          customCss: "./src/css/custom.css",
+          customCss: ["./src/css/custom.css", "./src/css/editorial.css"],
         },
       } satisfies Preset.Options,
     ],
@@ -107,7 +112,7 @@ const config: Config = {
 
   stylesheets: [
     {
-      href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap",
+      href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap",
       type: "text/css",
     },
     {
@@ -149,7 +154,7 @@ const config: Config = {
     },
 
     navbar: {
-      title: "AI & ML",
+      title: "Field Notes",
       hideOnScroll: true,
       logo: {
         alt: "Learn AI & ML",
@@ -157,26 +162,23 @@ const config: Config = {
       },
       items: [
         { to: "/explore", label: "Library", position: "left" },
+        { type: "docSidebar", sidebarId: "tutorialSidebar", label: "Chapters", position: "left" },
+        { to: "/courses", label: "Courses", position: "left" },
         { to: "/path", label: "Learning path", position: "left" },
         { to: "/desk", label: "Study desk", position: "left" },
         {
-          label: "Resources",
+          type: "dropdown",
+          label: "AI",
           position: "left",
           items: [
-            { to: "/llm-roadmap", label: "Production LLM track" },
             { to: "/ai-news", label: "AI updates" },
             { to: "/docs/category/daily", label: "Daily notes" },
-            { type: "docSidebar", sidebarId: "tutorialSidebar", label: "Chapter index" },
-            { to: "/docs/category/dnn", label: "Deep learning" },
-            { to: "/docs/category/statistics", label: "Statistics" },
-            { to: "/docs/category/coding", label: "Code tracks" },
-            { to: "/docs/category/projects", label: "Projects" },
-            { to: "/docs/category/cheetsheet", label: "Cheatsheets" },
-            { to: "/docs/category/interview", label: "Interview prep" },
+            { to: "/llm-roadmap", label: "Production LLM track" },
           ],
         },
         { type: "search", position: "right" },
         { type: "custom-themePicker", position: "right" },
+        { type: "custom-account", position: "right" },
       ],
     },
 
@@ -187,6 +189,7 @@ const config: Config = {
           title: "Learn",
           items: [
             { label: "Library", to: "/explore" },
+            { label: "Courses", to: "/courses" },
             { label: "Learning path", to: "/path" },
             { label: "Study desk", to: "/desk" },
             { label: "Roadmap", to: "/docs/intro" },

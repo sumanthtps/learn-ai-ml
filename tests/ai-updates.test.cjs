@@ -43,15 +43,40 @@ function mockSources(t, override = () => undefined) {
   return requests;
 }
 
-test('OpenAlex 503 retries once, then returns ten papers from the backup', async t => {
-  const requests = mockSources(t, url => url.hostname === 'api.openalex.org' ? json({}, 503) : undefined);
+test('Hugging Face daily papers come first, for today and the two days before', async t => {
+  const requests = mockSources(t);
   const result = await fetchAllDiscoveries(settings);
   assert.equal(result.items.length, 40);
-  assert.equal(requests.filter(r => r.url.hostname === 'api.openalex.org').length, 2);
+  const dates = requests.filter(r => r.url.pathname === '/api/daily_papers').map(r => r.url.searchParams.get('date'));
+  assert.equal(new Set(dates).size, 3);
   assert(result.items.filter(i => i.category === 'papers').every(i => i.source.includes('Hugging Face Papers')));
-  assert.equal(result.reports[0].status, 'ok');
-  assert.match(result.reports[0].message, /Using Hugging Face Papers/);
   assert(requests.every(r => r.options.cache === 'no-store'));
+});
+
+test('a Hugging Face Papers outage falls back to OpenAlex searched by this refresh topics', async t => {
+  const {TOPICS} = require(path.join(temp, 'fetchers.js'));
+  const requests = mockSources(t, url => url.pathname === '/api/daily_papers' ? json({}, 503) : undefined);
+  const result = await fetchAllDiscoveries(settings, undefined, [], [], [TOPICS[2], TOPICS[7]]);
+  assert.deepEqual(result.topics, ['RAG', 'MCP']);
+  const papers = result.items.filter(i => i.category === 'papers');
+  assert.equal(papers.length, 10);
+  assert(papers.every(i => !i.source.includes('Hugging Face')));
+  const search = requests.find(r => r.url.hostname === 'api.openalex.org').url.searchParams.get('search');
+  assert.match(search, /retrieval augmented generation/);
+  assert.match(search, /model context protocol/);
+});
+
+test('each refresh rotates two different topics into the GitHub and model queries', async t => {
+  const {pickTopics, TOPICS} = require(path.join(temp, 'fetchers.js'));
+  const picked = pickTopics(() => 0.99);
+  assert.equal(picked.length, 2);
+  assert.notEqual(picked[0].label, picked[1].label);
+  const requests = mockSources(t);
+  await fetchAllDiscoveries(settings, undefined, [], [], [TOPICS[1], TOPICS[3]]);
+  const github = requests.filter(r => r.url.hostname === 'api.github.com').map(r => r.url.searchParams);
+  assert(github.some(q => q.get('q').startsWith('ai agent ') && q.get('sort') === 'stars'));
+  assert(github.some(q => q.get('q').startsWith('reasoning llm ') && q.get('sort') === 'stars'));
+  assert.equal(requests.find(r => r.url.pathname === '/api/models').url.searchParams.get('sort'), 'trendingScore');
 });
 
 test('90-day window accepts older videos, excludes expired/future dates, and loads another page', async t => {
@@ -87,7 +112,9 @@ test('repeats fill all four categories and saved records survive a complete outa
   const seen = first.items.flatMap(discoveryKeys);
   const repeated = await fetchAllDiscoveries(settings, undefined, seen, first.items);
   assert.equal(repeated.items.length, 40);
-  assert.equal(repeated.newCount, 20); // Five unseen records per category come first.
+  // Unseen records come first: ten each for papers and videos, which have two
+  // sources, and five each for models and tools, which repeat one pool.
+  assert.equal(repeated.newCount, 30);
   outage = true;
   const cached = await fetchAllDiscoveries(settings, undefined, seen, first.items);
   assert.equal(cached.items.length, 40);
@@ -99,7 +126,7 @@ test('repeats fill all four categories and saved records survive a complete outa
 test('empty successful sources are marked partial instead of healthy', async t => {
   mockSources(t, url => url.pathname === '/api/models' ? json([]) : undefined);
   const result = await fetchAllDiscoveries(settings);
-  const report = result.reports.find(r => r.source === 'Hugging Face');
+  const report = result.reports.find(r => r.source === 'Models');
   assert.equal(report.status, 'partial');
   assert.match(report.message, /Only 0 of 10/);
 });

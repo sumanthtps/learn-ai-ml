@@ -1,21 +1,23 @@
 ---
 id: bits-mlsom-s4-random-forest-scale
-title: "Random Forest at Scale: Four Levels of Parallelism and the Poisson Bootstrap"
-sidebar_label: "5 · Random forest at scale"
+title: "Four Ways to Parallelize a Forest, and Bootstrap via Poisson Weights"
+sidebar_label: "5 · Forests and Poisson Weights"
 sidebar_position: 5
 slug: /bits/mlso-madhusudhanan/session-4/random-forest-at-scale
 description: "Why a deep tree has trillions of node computations, how a recommendation system's two-second deadline motivates parallelism, how a random forest can be parallelised across trees, nodes, features and data, and how Poisson weights replace copying rows in a bootstrap."
 tags: [bits, ml-system-optimization]
 ---
 
+import Infographic from '@site/src/components/Infographic';
+
 **In one line.** A forest is many independent trees, so it parallelises across trees up to the number of trees, and beyond that across nodes, features and data, while Poisson weights give each tree its bootstrap sample without copying any rows.
 
 :::note Source and status
 - Class of Prof. Madhusudhanan B, 29 November 2026; the recording is a numbered session of its own on this site (the lecturer's own count may differ).
-- Deck file `29-11-2026.pptx` (Praveenkumar Gopagoni): slides 34 to 37 (random forest, naturally parallel, parallel training, parallel prediction) are included in the place where the recording discusses the same ideas. The four-way parallelism list, the recommendation example and the Poisson bootstrap are from the recording.
+- Deck `MLSO_Session_5_new.pptx` ("ML System Optimization, Session 5: Parallel Trees and Forests"). The class read slides 5 to 16. This chapter covers slides 15 and 16 (Four Ways to Parallelize a Forest, Bootstrap via Poisson Weights). The deep-tree count, the recommendation example and the forest basics come from the class. The earlier deck file `29-11-2026.pptx` held four random forest slides (random forest, naturally parallel, parallel training, parallel prediction); they are kept where the class discusses the same ideas.
 - Code run with Python 3.12.4 and numpy 2.5.5, seeded. The variance-against-correlation numbers are an addition marked below.
 - Traffic figures such as five million daily transactions are the class's estimate and were not looked up.
-- The class stopped at the Poisson bootstrap. Parallel prediction details, boosting and the rest of the tree material were not reached.
+- The class stopped at the Poisson bootstrap (slides 16 and 17). The remaining slides, 17 to 26 (feature subsampling, a 500-tree plan, replicate or shard, oblivious trees, inference throughput, out-of-bag error, forests against boosting), are in [From the slides: forests at scale](/docs/bits/mlso-madhusudhanan/session-4/slides-forests-at-scale).
 - The recording has no quiz.
 :::
 
@@ -212,7 +214,7 @@ for corr in [0.0, 0.3, 0.6]:
 - `int(np.ceil(T / P))` is the number of trees each processor trains; the wall time is that times the per-tree time.
 - `preds_cls.sum() > T / 2` is majority voting for 0/1 labels.
 
-## Four ways to parallelise a forest
+## Four Ways to Parallelize a Forest
 
 - Tree-level parallelism.
   - Typical forests in industry have about 500 trees. 1000 trees is also common.
@@ -229,6 +231,18 @@ for corr in [0.0, 0.3, 0.6]:
 - Feature-level parallelism.
 - Data-level parallelism.
 - Hybrid parallelism: use several workers inside one tree.
+
+
+$$P_{\text{tree}} \le T, \qquad P_{\text{node}} \le 2^{\ell}, \qquad P_{\text{feat}} \le m \approx \sqrt{d}, \qquad P_{\text{hybrid}} = P_{\text{tree}} \times P_{\text{inside}}$$
+
+- In words: tree-level work is capped by the number of trees $T$, node-level by the $2^\ell$ nodes open at level $\ell$, feature-level by the $m \approx \sqrt{d}$ features tried per split, and a hybrid multiplies the outer and inner levels.
+- Example from the slide: on an 8-node by 16-core cluster, trees across 8 nodes and subtrees across 16 cores give $8 \times 16 = 128$ workers. Feature-level parallelism is weak there: $d = 400$ gives $m = 20$.
+
+<Infographic
+  src="/img/bits-mlso-m/s4-forest-hybrid.png"
+  alt="Two cluster nodes, node 1 with trees 1 to 250 and node 2 with trees 251 to 500, each with four cores working on subtrees."
+  caption="Where to look: 1. trees are split across nodes, with no traffic while training. 2. inside each node, cores share subtrees. 3. the hybrid multiplies the two."
+/>
 
 ```mermaid
 flowchart TB
@@ -250,7 +264,7 @@ flowchart TB
 - If the maths feels overwhelming, ignore it temporarily. Go through it several times and it gets easier.
 - Four formulas cover the four ways: tree, node, feature and data level.
 
-## Bootstrap sampling and the Poisson shortcut
+## Bootstrap via Poisson Weights
 
 ### Bootstrapping
 
@@ -260,6 +274,24 @@ flowchart TB
 - Can the original data be kept as it is and only the multiplicity (number of copies) recorded, instead of copying feature rows? Yes, with the Poisson approximation.
 
 ### Poisson's approximation
+
+<Infographic
+  src="/img/bits-mlso-m/s4-poisson-weights.png"
+  alt="Bar chart of Poisson(1) probabilities: 0.368 for 0 copies (red, the out-of-bag set), 0.368 for 1, 0.184 for 2, 0.061 for 3, 0.015 for 4, 0.003 for 5."
+  caption="Where to look: 1. the red bar: 36.8% of samples get weight 0, the out-of-bag set. 2. the equal bar for weight 1. 3. the mean weight is 1, so the expected size is still n."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-poisson-seeds.png"
+  alt="Three seeds each producing a Poisson weight vector over the same rows, each feeding its own tree."
+  caption="Where to look: 1. each worker has its own seed. 2. each seed gives a weight per row. 3. zeros are that tree's out-of-bag samples."
+/>
+
+<Infographic
+  src="/img/bits-mlso-m/s4-poisson-memory.png"
+  alt="Bars comparing a row copy of 10^6 times 400 times 4 bytes = 1.6 GB with weights of 10^6 times 1 byte = 1 MB, 1,600 times less."
+  caption="Where to look: 1. the long red row-copy bar. 2. the tiny green weights bar. 3. the 1,600 times saving per tree."
+/>
 
 - The probability that a given row is chosen in one draw is $1/N$.
 - Over $N$ independent draws the number of copies $K$ follows a binomial distribution:
@@ -398,5 +430,5 @@ print("memory: copying rows 4 bytes x 200 features x 10^7 = %.0f GB; weights 1 b
 
 ## Where to go next
 
-- Next: [From the slides: kNN, k-means, decision trees, SVM, gradient descent and CNN](/docs/bits/mlso-madhusudhanan/session-4/slides-kmeans-svm-gd-cnn).
+- Next: [From the slides: forests at scale](/docs/bits/mlso-madhusudhanan/session-4/slides-forests-at-scale), the deck's slides 17 to 26.
 - Related: [Data-level parallelism](/docs/bits/ml-system-optimization/session-2/data-level-parallelism).

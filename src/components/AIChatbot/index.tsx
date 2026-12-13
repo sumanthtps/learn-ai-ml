@@ -551,7 +551,6 @@ export default function AIChatbot({pageKey, isDoc}: {pageKey: string; isDoc: boo
           aria-expanded={open}
           title={open ? 'Close AI tutor' : 'Ask AI (a)'}>
           <span aria-hidden="true">{open ? '✕' : '✦'}</span>
-          {!open && <b>Ask AI</b>}
         </button>
       </FloatingLauncher>
 

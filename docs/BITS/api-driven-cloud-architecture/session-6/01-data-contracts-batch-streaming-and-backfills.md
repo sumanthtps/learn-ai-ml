@@ -148,6 +148,13 @@ Full treatment: [CI/CD for data pipelines](/docs/bits/api-driven-cloud-architect
 - A **step** is an individual operation inside a job, for example `pip install pandas` or `python main.py`.
 - An **action** is a reusable unit of automation code.
 
+Four more details from the same slide:
+
+- A runner is a virtual machine hosted by GitHub, with an operating system. Each job runs inside it, in a container.
+- A step is either a shell command or an action.
+- An action can be included as a step of a job. Actions can have inputs and outputs.
+- A workflow is triggered by one or more events. An event can be internal (a push or a pull request) or external (a webhook call).
+
 ```mermaid
 flowchart LR
   E["Event<br/>(push, pull request, schedule)"] --> W["Workflow<br/>(YAML file)"]

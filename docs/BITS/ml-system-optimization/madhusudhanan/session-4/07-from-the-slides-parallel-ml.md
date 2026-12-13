@@ -21,6 +21,10 @@ import Infographic from '@site/src/components/Infographic';
 - **Quiz:** the recording contained no quiz, poll or end-of-class question list, and the deck has none. The practice questions below are written for the site.
 :::
 
+:::note Now taught in class
+- Support vector machines, gradient descent and stochastic gradient descent are taught from the class recordings in [Session 6](/docs/bits/mlso-madhusudhanan/session-6/before-you-start) and [Session 7](/docs/bits/mlso-madhusudhanan/session-7/before-you-start), which also cover parallel k-means. Prefer those chapters; this page keeps the earlier deck's version.
+:::
+
 :::tip Before you start
 - Reading time: about 50 minutes, plus 5 minutes to run the code.
 - You should know the work, span and Brent bound from [the first chapter](/docs/bits/mlso-madhusudhanan/session-4/work-span-brent), and Gini impurity from [the second](/docs/bits/mlso-madhusudhanan/session-4/split-search-and-growth).

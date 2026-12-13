@@ -106,6 +106,7 @@ How to read the table:
 | 14 | GD, SGD, batch size, PS vs ring cost | EC-3 Q4d, Q5 | 4 to 8 | 35 | 80 | Session 6 deck has a 64-GPU Given/Find problem |
 | 15 | Ring all-reduce, sync vs async, SSP | EC-3 Q1, Q2, Q4 (22) | 4 to 10 | 10 | 85 | 3 of 6 compre questions |
 | 16 | Distributed K-Means | EC-3 Q3 (6), Webinar 2 | 4 to 6 | 15 | 65 | 1 of 1 compre; a full webinar |
+| 17 | Session 7 class problems: kernel trick, async SGD, critical batch, parallel K-Means | Class of 13 Dec; see [Session 7 numericals](/docs/bits/mlso-madhusudhanan/numericals/session-7-class) | 4 to 8 | not estimated | not estimated | The lecturer named the kernel example as an exam question; no past paper covers it |
 
 :::note What the percentages are not
 - Two papers cannot give a reliable frequency. A topic with 70% here could be absent from your paper.

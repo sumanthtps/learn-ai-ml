@@ -12,7 +12,7 @@ tags: [bits, conversational-ai]
 
 :::note Status of this sheet
 - Chapters 1 to 4 follow the class meeting of 5 December 2026 and the decks. The recording ended after the vector-search material.
-- Chapters 5 and 6 follow the deck only. The recording reached just the reason for hybrid search and the plan for the next class.
+- Chapters 5 and 6 follow the deck. The recording of 5 December reached just the reason for hybrid search. The next class (12 December) taught BM25, fusion and vector databases: see [Session 7](/docs/bits/conversational-ai/session-7/cheatsheet).
 - The recording had no quiz. The practice questions in the chapters were written for this site.
 - Numbers below are those printed in the chapters. Several papers the decks cite were not opened; each chapter's Go deeper says which.
 - Open items: the table of assistant memory features (November 2026), the table of embedding models (November 2026) and the vector database landscape table (November 2026) are the decks' own and were not checked against vendor pages. The labs were not opened in a browser.
@@ -468,4 +468,4 @@ Chapter: [Vector databases and the enterprise pipeline](/docs/bits/conversationa
 
 - Revision order: [Before you start](/docs/bits/conversational-ai/session-6/before-you-start), then chapters 1 to 6.
 - Previous session: [Session 5 cheatsheet](/docs/bits/conversational-ai/session-5/cheatsheet).
-- Not yet available: the next class meeting has no recording. The deck's next topic is retrieval-augmented generation (RAG).
+- Next: retrieval-augmented generation (RAG) and chunking, in [Session 7](/docs/bits/conversational-ai/session-7/why-rag).

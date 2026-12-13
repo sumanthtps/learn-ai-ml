@@ -89,7 +89,9 @@ $$\text{Peak} = 2 \times n_{\text{MAC}} \times f = 2 \times 65\,536 \times 0.7\ 
 
 - In 2017 TPU v2 arrived, and v3 followed closely in 2018.
 - v2 added 16 GB of high-bandwidth memory (about 600 GB/s), floating point (about 45 TFLOPS per chip) and bfloat16. It was designed for training as well as inference, and several chips could connect into pods.
-- v3 doubled the memory to 32 GB at 900 GB/s and raised compute to about 123 TFLOPS, about 2.7 times v2. Pods reached up to 1,024 chips.
+- v3 kept the architecture but increased compute and memory, which suits large-scale training. It doubled the memory to 32 GB at 900 GB/s and raised compute to about 123 TFLOPS, about 2.7 times v2.
+- Liquid cooling removes the heat of 450 W per chip. A v3 pod reached up to 1,024 chips, with about 8 times the pod-level performance of the previous generation.
+- In short: v2 added HBM and floating point for training; v3 scaled it up and needed liquid cooling.
 - With 32 GB you can load a fairly large model. For inference on a single TPU, though, the key-value cache keeps growing with the conversation, so serving many users needs more.
 - Between v2 and v3 the bandwidth and the power both change a lot: 280 W for v2, 450 W for v3, which needed liquid cooling.
 
@@ -99,10 +101,14 @@ $$\text{Peak} = 2 \times n_{\text{MAC}} \times f = 2 \times 65\,536 \times 0.7\ 
 
 ## TPU v4 and TPU v5
 
-- v4 (2021) focused on connecting many chips: about 275 TFLOPS BF16, 32 GB of HBM at 1,200 GB/s, and pods of up to 4,096 chips joined by optical circuit switches.
+- v4 (2021) focused on connecting a large number of chips so that they work together efficiently: more than twice v3's performance at 275 TFLOPS BF16, 32 GB of HBM at 1,200 GB/s, and pods of up to 4,096 chips.
+  - Higher interconnect bandwidth, with optical circuit switches that reconfigure the topology.
+  - Used for large-scale training and inference, with advanced cooling for the heat.
+  - The key innovation is scaling thousands of accelerators, not only a faster chip.
 - v5 (2023) came in two variants:
   - v5e for cost-efficient training and inference of small and medium models: 197 TFLOPS BF16, 16 GB HBM;
   - v5p for large-scale training: 459 TFLOPS BF16, 95 GB of HBM at 2,765 GB/s, pods of 8,960 chips.
+- The two variants target different cost and performance points. From v4 on, the TPU story is about scaling pods, not only faster chips.
 - The compute is enormous.
 - BF16 support matters: FP32 was already supported, and BF16 accuracy is almost as good as FP16 or FP32 for training. It is the go-to format for fine-tuning.
 
@@ -112,16 +118,27 @@ $$\text{Peak} = 2 \times n_{\text{MAC}} \times f = 2 \times 65\,536 \times 0.7\ 
 
 ## Trillium (v6) and Ironwood (v7)
 
-- v6 (Trillium) was announced in 2024 and v7 (Ironwood) in 2025.
+- v6 (Trillium) was announced in 2024. It improves performance for LLMs, transformers and generative AI:
+  - about 4.7 times the peak compute per chip of v5e (918 TFLOPS BF16), from larger matrix multiply units and a higher clock;
+  - more HBM: 32 GB, double v5e, for larger models, at 1,640 GB/s;
+  - an improved interconnect between chips.
+- v7 (Ironwood) was announced in 2025. It is Google's first TPU built primarily for large-scale inference, designed for LLMs, generative AI and reasoning models:
+  - up to 9,216 chips per pod, about 42.5 EFLOPS;
+  - about 4,614 TFLOPS per chip in FP8, so compare carefully with older BF16 and INT8 figures;
+  - 192 GB of HBM per chip at about 7.4 TB/s;
+  - twice the performance per watt of Trillium (Google's figure).
+- Ironwood marks a turn from training to serving as the dominant TPU workload.
 - Peak compute went from 459 TFLOPS (v5p, BF16) to 4,614 TFLOPS (v7, FP8): about ten times, though part of that is the lower precision.
 - HBM almost doubled, from 95 GB to 192 GB per chip.
 - Bandwidth reached terabytes per second: from 2,765 GB/s to about 7.4 TB/s, almost three times, between 2023 and 2025.
 - Ironwood is Google's first TPU built mainly for inference, with pods of up to 9,216 chips.
-- Hardware becomes obsolete fast, the same feeling as with phones and laptops.
+- Hardware becomes obsolete fast. It is the same as buying a phone or a laptop and feeling it is already obsolete: that is what Apple's processors do to you too.
 
 ## TPU 8t and TPU 8i
 
-- Announced in April 2026: 8t for training and 8i for inference. The hardware is optimised separately for each job.
+- Announced in April 2026: 8t for training and 8i for inference. The hardware is optimised separately for each job. Generation eight splits training and inference into two different chips.
+- 8t is designed for large-scale AI training. 8i is designed for inference, reasoning and reinforcement learning, optimised for low-latency serving of large models.
+- These are Google's announced specifications. Availability and realised performance depend on product configuration and deployment. The figures are FP4, so they are not directly comparable with the FP8, BF16 or INT8 figures of earlier generations.
 - Compute has moved from tera to peta: 12.6 PFLOPS FP4 for 8t and 10.1 PFLOPS FP4 for 8i.
 - 8t: 216 GB of HBM3e at 6,528 GB/s, up to 9,600 chips in a superpod.
 - 8i: 288 GB of HBM3e at 8,601 GB/s, plus 384 MB of on-chip SRAM to hold large key-value caches.
@@ -129,13 +146,18 @@ $$\text{Peak} = 2 \times n_{\text{MAC}} \times f = 2 \times 65\,536 \times 0.7\ 
 
 ## TPU Generations at a Glance
 
-| Specification | v1 | v2 | v3 | v4 | v5p | v6e | v7 | 8t / 8i |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Introduced | 2015 | 2017 | 2018 | 2021 | 2023 | 2024 | 2025 | 2026 (announced) |
-| Memory | 8 GiB DDR3 | 16 GiB HBM | 32 GiB HBM | 32 GiB HBM | 95 GB HBM | 32 GB HBM | 192 GB HBM | 216 / 288 GB HBM3e |
-| Bandwidth | 34 GB/s | 600 GB/s | 900 GB/s | 1,200 GB/s | 2,765 GB/s | 1,640 GB/s | about 7.4 TB/s | 6.5 / 8.6 TB/s |
-| Peak compute | 92 TOPS INT8 | 45 TFLOPS | 123 TFLOPS | 275 TFLOPS | 459 BF16 | 918 BF16 | 4,614 FP8 | 12,600 / 10,100 FP4 |
-| Chip TDP | 75 W | 280 W | 450 W | not published | not published | not published | not published | not published |
+| Specification | v1 | v2 | v3 | v4 | v5e | v5p | v6e | v7 | 8t / 8i |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Introduced | 2015 | 2017 | 2018 | 2021 | 2023 | 2023 | 2024 | 2025 | 2026 (announced) |
+| Process node | 28 nm | 16 nm | 16 nm | 7 nm | not published | not published | not published | not published | not published |
+| Die size (mm²) | 331 | under 625 | under 700 | under 400 | not published | not published | not published | not published | not published |
+| On-chip memory | 28 MiB | 32 MiB | 32 MiB VMEM + 5 MiB spMEM | 128 MiB CMEM + 32 MiB VMEM + 10 MiB spMEM | not published | not published | not published | not published | 384 MB (8i) |
+| Clock | 700 MHz | 700 MHz | 940 MHz | 1,050 MHz | not published | not published | not published | not published | not published |
+| Memory | 8 GiB DDR3 | 16 GiB HBM | 32 GiB HBM | 32 GiB HBM | 16 GB HBM | 95 GB HBM | 32 GB HBM | 192 GB HBM | 216 / 288 GB HBM3e |
+| Bandwidth | 34 GB/s | 600 GB/s | 900 GB/s | 1,200 GB/s | 819 GB/s | 2,765 GB/s | 1,640 GB/s | about 7.4 TB/s | 6.5 / 8.6 TB/s |
+| Chip TDP | 75 W | 280 W | 450 W | not published | not published | not published | not published | not published | not published |
+| Peak compute | 92 TOPS INT8 | 45 TFLOPS | 123 TFLOPS | 275 TFLOPS | 197 BF16 / 393 INT8 | 459 BF16 / 918 INT8 | 918 BF16 / 1,836 INT8 | 4,614 FP8 | 12,600 / 10,100 FP4 |
+| Peak / TDP | 1.2 TOPS/W | 0.16 TF/W | 0.27 TF/W | not published | not published | not published | not published | 2 times v6e (Google) | not published |
 
 - Peak compute is in TFLOPS unless stated.
 
@@ -205,9 +227,15 @@ $$I^{*} = \frac{F_{\text{peak}}}{B}$$
 - Edge devices are becoming popular, ARM processors among them.
 - Edge TPUs are available too, but you may have to write the code from the ground up.
 - Inference can run in data centres or at the edge.
-- Edge TPU (2018): a small, low-power chip for inference, about 4 TOPS at about 2 W, INT8 only, models quantised to 8 bits and run with TensorFlow Lite. In practice boards like this run at about 2.7 W.
-- Pixel Neural Core (2019): an Edge TPU-class accelerator in the Google Pixel 4. Low latency, low power, mainly for the camera (computational photography).
+- Edge TPU (2018): a small, low-power ASIC for edge AI inference, about 4 TOPS at about 2 W.
+  - 8-bit (INT8) computation, inference-focused: the forward pass.
+  - The runtime is TensorFlow Lite, and quantisation is required: models must be 8-bit.
+  - Forms: USB, M.2, PCIe and system-on-module.
+  - In practice boards like this run at about 2.7 W.
+- Pixel Neural Core (2019): an Edge TPU-class accelerator in the Google Pixel 4. It accelerates neural networks on the phone with low latency for responsive features and low-power on-device computation. It is camera-focused (computational photography), and the camera data stays on the phone.
 - Google Tensor (2021): a custom system-on-chip (SoC), where everything is built into one chip: CPU, GPU and AI accelerator. First used in the Pixel 6 series.
+  - It brings a TPU-class AI accelerator for on-device inference, with low-latency AI features and better power efficiency, because less work is sent to the cloud.
+- The same matrix-engine idea runs from 9,000-chip pods down to a 2 W edge accelerator.
 
 <Infographic
   src="/img/bits-mlso-m/s5-tpu-where-inference-runs.png"

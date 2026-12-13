@@ -142,6 +142,10 @@ flowchart TB
 
 - Memory architecture is critical because bandwidth is the biggest limitation. Even with teraflops of compute, memory remains the bottleneck.
 - It is also an energy problem.
+- A processor continuously moves data along this path: storage, memory, cache, compute, cache, memory.
+- Performance therefore depends on both computation speed and data-movement speed. A fast processor can sit idle if data cannot be supplied quickly enough; a processor is only as effective as its ability to receive the data it needs.
+- Every level trades capacity for speed: storage (SSD or HDD) has the highest capacity and the lowest speed; DRAM holds the working data set; cache (L3, L2, L1) is fast and reduces latency, and rewards reuse.
+- Moving a byte costs far more energy than computing on it.
 - The memory hierarchy is straightforward: hard disk, RAM, cache (L3, L2, L1), then the computation.
   - If data will be reused, it goes back into the cache.
   - If not, it is written back to main memory.
@@ -166,7 +170,7 @@ flowchart TB
 
 ## Bus Architecture
 
-- The bus connects the parts. PCIe is a popular example of a modern interconnect.
+- The bus connects the parts. PCIe is a popular example of a modern interconnect. Modern chips replace the shared bus with point-to-point links and on-chip interconnects, but the three roles remain.
 - There are three buses:
   - the address bus carries the address to be read or written, from the CPU outwards;
   - the control bus carries control signals such as read, write and interrupt;

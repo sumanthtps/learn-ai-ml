@@ -22,7 +22,7 @@ import BitsHybridFusionLab from '@site/src/components/viz/BitsHybridFusionLab';
 :::
 
 :::note Source and status
-- The recording of 5 December 2026 reached only the reason for hybrid search and the plan for the next class. The BM25 and RRF material (deck pages 28 to 36) was not taught in it, so most of this chapter follows the slide deck "Session 6: Embeddings, Vector Databases and Retrieval".
+- The recording of 5 December 2026 reached only the reason for hybrid search and the plan for the next class. The BM25 and RRF material (deck pages 28 to 36) was taught in the class of 12 December 2026. The class's own examples (the pizza, the page lengths, the two evaluators and the six-document fusion) are in [BM25 and hybrid search with RRF](/docs/bits/conversational-ai/session-7/bm25-hybrid). This chapter keeps the library code, the dense passage retrieval paper and the hybrid notebook, and follows the slide deck "Session 6: Embeddings, Vector Databases and Retrieval".
 - The motivating example, the closing plan and the hands-on notebook are from the class. The notebook was shared at the end and is explained here as a worked scenario.
 - The code was run with Python 3.12.4, numpy 2.5.5, rank-bm25 0.2.2, sentence-transformers 6.3.0, torch 2.15.0 and transformers 5.26.0.
 - The two models are `all-mpnet-base-v2` and `cross-encoder/ms-marco-MiniLM-L-12-v2`. Both model cards list the Apache 2.0 licence (cards read on 5 December 2026).

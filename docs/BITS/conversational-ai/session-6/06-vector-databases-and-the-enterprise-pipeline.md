@@ -21,7 +21,7 @@ import Infographic from '@site/src/components/Infographic';
 :::
 
 :::note Source and status
-- The recording of 5 December 2026 ended before this material. The chapter follows deck pages 37 to 40 of "Session 6: Embeddings, Vector Databases and Retrieval". The class only announced that retrieval-augmented generation (RAG) comes in the next class.
+- The recording of 5 December 2026 ended before this material. The class of 12 December 2026 covered it briefly, with a real vector table: see [Vector databases and what they store](/docs/bits/conversational-ai/session-7/vector-databases). The chapter follows deck pages 37 to 40 of "Session 6: Embeddings, Vector Databases and Retrieval". The class only announced that retrieval-augmented generation (RAG) comes in the next class.
 - The landscape table is the deck's own, dated "product documentation (Nov 2026)" in the deck. I did not re-check any product claim in it. Treat it as a snapshot that dates fast.
 - I ran the FAISS code with faiss-cpu 1.16.1. That run does confirm one table fact: a FAISS index takes only vectors and returns ids and scores.
 - The other code ran with Python 3.12.4, numpy 2.5.5, rank-bm25 0.2.2, sentence-transformers 6.3.0 and torch 2.15.0. The two models are `all-mpnet-base-v2` and `cross-encoder/ms-marco-MiniLM-L-12-v2`, both Apache 2.0 on their cards (read on 5 December 2026).
@@ -526,4 +526,4 @@ The recording had no quiz and the deck has none. These questions were written fo
 
 - Previous chapter: [Sparse retrieval, BM25 and hybrid search](/docs/bits/conversational-ai/session-6/bm25-hybrid) builds the fusion step used here.
 - Related: [Vector search with HNSW, IVF and PQ](/docs/bits/conversational-ai/session-6/vector-search) explains the ANN indexes named in the table.
-- Next class: retrieval-augmented generation (RAG) puts this pipeline behind a language model. There is no recording or chapter for it yet.
+- Next class: retrieval-augmented generation (RAG) puts this pipeline behind a language model. See [Why RAG, and the RAG framework](/docs/bits/conversational-ai/session-7/why-rag).

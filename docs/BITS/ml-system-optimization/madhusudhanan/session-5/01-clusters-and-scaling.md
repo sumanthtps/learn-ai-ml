@@ -68,6 +68,17 @@ import MlsoStrongScalingLab from '@site/src/components/viz/MlsoStrongScalingLab'
   - emerging cores and memory: heterogeneous CPUs and the neural processing units (NPUs) found in mobile phones;
   - a brief look at parallel k-nearest neighbours.
 - The following class takes support vector machines (SVMs) and stochastic gradient descent. SVMs are also taught in the course on machine learning foundations.
+- This class is the fourth session of the course, which was missed. The next week has an extra session, which covers what was due to be covered today as the sixth session.
+- Today the focus is one specific hardware architecture. CPUs and GPUs in general were already seen. The TPU will become extremely critical going forward, so it needs to be understood in detail. From there the class looks at the challenges of using and scaling clusters, and at CPUs, NPUs and heterogeneous hardware.
+
+### Assignment
+
+- The assignment is a group assignment. The announcement comes from the course coordinator, Dr Satyavratan, today or this week.
+- There are two ways to take it:
+  - formulate your own problem, which earns marks for the problem formulation, and the solution is then judged on a genuine attempt rather than on the outcome;
+  - receive a problem statement from the lecturer, as is usual.
+- Formulating your own problem gives the advantage of exploring, and a good formulation earns additional marks.
+- The class was asked which it preferred. Most chose to be given the problem, so the lecturer gives the problem statements. Group formation starts today.
 
 ## The Distributed Memory Model
 

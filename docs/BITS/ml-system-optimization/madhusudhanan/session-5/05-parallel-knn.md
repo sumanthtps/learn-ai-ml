@@ -205,6 +205,8 @@ regression prediction (mean of 3 neighbours): 24.333
 
 - What is the cost of kNN? That is its biggest challenge.
 - kNN is a lazy learner: as the data set grows, the computation at prediction grows with it.
+- Model fitting is negligible: kNN stores the samples instead of learning parameters. Loading and storing the data set still takes $O(n\,d)$ time and storage.
+- So kNN has a negligible fitting cost but an expensive prediction, especially for large $n$ and high-dimensional data. It scales poorly with data size, so parallel or approximate methods become necessary.
 - There are several techniques to cut it.
 
 :::note Correction
@@ -597,6 +599,18 @@ cost model: full sort n log2 n = 1.99e+07, heap n log2 k = 3.32e+06
 - I can estimate the cost of a query and of a batch of queries.
 - I can explain local top-$k$ plus tree merge and why it is exact.
 - I can say when kNN belongs on a CPU, a GPU or a cluster.
+
+## Exam and the assignment
+
+- The final exam is 50% mathematical and 50% theory from the slides.
+- In the mathematical part, show all the steps, write the right formula and take the right steps. Marks are for the method; a slip in the arithmetic is not what is being judged.
+- It is very difficult to fail the final exam.
+- Questions slightly outside the syllabus are welcome after the class; they are answered if the answer is known.
+- The next session takes support vector machines and stochastic gradient descent.
+
+:::warning Not verified
+- The recording is unclear about the exam date and time. Check the official schedule.
+:::
 
 ## Where to go next
 

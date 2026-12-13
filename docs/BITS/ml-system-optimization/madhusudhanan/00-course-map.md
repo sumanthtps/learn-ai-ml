@@ -4,11 +4,11 @@ title: "ML System Optimization (Prof. Madhusudhanan B): course map"
 sidebar_label: "0 · Course map"
 sidebar_position: 0
 slug: /bits/mlso-madhusudhanan/course-map
-description: "How the ML System Optimization notes from the classes of Prof. Madhusudhanan B map to the five recordings: introduction and metrics, paradigms, hardware, parallel trees, and clusters, TPUs and parallel kNN."
+description: "How the ML System Optimization notes from the classes of Prof. Madhusudhanan B map to the seven recordings: introduction and metrics, paradigms, hardware, parallel trees, clusters, TPUs and parallel kNN, parallel SVM and SGD, and parallel k-means."
 tags: [bits, ml-system-optimization]
 ---
 
-**In one line.** These notes follow the five class recordings of Prof. Madhusudhanan B for ML System Optimization (S1-26_AIMLCZG516), one site session per recording.
+**In one line.** These notes follow the seven class recordings of Prof. Madhusudhanan B for ML System Optimization (S1-26_AIMLCZG516), one site session per recording.
 
 :::tip Before you start
 - Reading time: about 4 minutes.
@@ -32,18 +32,20 @@ tags: [bits, ml-system-optimization]
 | [Session 3](/docs/bits/mlso-madhusudhanan/session-3/before-you-start) | 22 Nov 2026 | Multi-core CPUs, caches, threads, pipelines, SIMD and MIMD, GPUs, clusters, resource management |
 | [Session 4](/docs/bits/mlso-madhusudhanan/session-4/before-you-start) | 29 Nov 2026 | Parallel trees and forests: work and span, histograms, balancing, GPU contention, random forests |
 | [Session 5](/docs/bits/mlso-madhusudhanan/session-5/before-you-start) | 6 Dec 2026 | The postponed fourth deck: communication cost, strong and weak scaling, TPUs and systolic arrays, TPU generations, heterogeneous chips, memory and buses, parallel kNN |
+| [Session 6](/docs/bits/mlso-madhusudhanan/session-6/before-you-start) | 12 Dec 2026 | Parallel SVM and gradient descent: the dual and kernel trick, the kernel-matrix memory wall and tiles, SMO caching, cascades and random features, gradient descent and the learning rate, data-parallel gradients, all-reduce, mini-batch and synchronous SGD |
+| [Session 7](/docs/bits/mlso-madhusudhanan/session-7/before-you-start) | 13 Dec 2026 | The kernel trick by example, asynchronous SGD and staleness, the critical batch size, then parallel k-means: objective, Lloyd, k-means++, Elkan, mini-batch, Hartigan-Wong, shared memory |
 
 ## How these notes work
 
 - Each session follows one recording in spoken order, as bullets.
 - Slides the class did not reach are added at the end of a chapter and labelled "From the slides, not yet covered in class".
 - The recordings had no quiz. Every practice question is written for this site and marked as added.
-- Labs animate the main ideas: Amdahl's ceiling, memory fit, caches, pipelines, scheduling, split scans, histogram collisions, message size, strong scaling, the systolic array, TPU ridge points and sharded kNN.
+- Labs animate the main ideas: Amdahl's ceiling, memory fit, caches, pipelines, scheduling, split scans, histogram collisions, message size, strong scaling, the systolic array, TPU ridge points, sharded kNN, the kernel memory wall, learning rates, ring against parameter server, staleness, the critical batch size and k-means with Elkan pruning.
 
 ## Numericals and model papers
 
 - [Exam pattern and likelihood](/docs/bits/mlso-madhusudhanan/numericals/exam-guide): marks and an estimated chance for each numerical topic, from the 2025-26 Semester 2 papers.
-- [Past-paper numericals](/docs/bits/mlso-madhusudhanan/numericals/past-papers), then topic pages for Sessions 1 to 6 and Webinar 2, each solved step by step.
+- [Past-paper numericals](/docs/bits/mlso-madhusudhanan/numericals/past-papers), then topic pages for Sessions 1 to 6 and Webinar 2, each solved step by step, and the [Session 7 class numericals](/docs/bits/mlso-madhusudhanan/numericals/session-7-class) (kernel trick, asynchronous SGD, critical batch, parallel K-Means).
 - [Model paper 1 (mid-semester)](/docs/bits/mlso-madhusudhanan/numericals/model-paper-1) and [model paper 2 (comprehensive)](/docs/bits/mlso-madhusudhanan/numericals/model-paper-2), with marking schemes.
 
 ## Another set of notes for the same course
